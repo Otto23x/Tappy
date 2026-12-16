@@ -50,7 +50,7 @@
       }catch(e){}
     })();
     /* Prompt d'installazione automatico: quando il browser segnala che l'app è
-       installabile, mostriamo da soli un banner "Installa" (come fa Nuvia). Il
+       installabile, mostriamo da soli un banner "Installa". Il
        listener va registrato subito, perché l'evento può scattare molto presto. */
     (function(){
       let deferredPrompt=null;
@@ -748,7 +748,7 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
             <button class="item" onclick="go('devices')" type="button"><div><div class="v">Dispositivi</div><div class="sub" id="dev-sub">Tapis e fascia cardio</div></div><span class="chev">›</span></button>
             <button class="item" onclick="go('appearance')" type="button"><div><div class="v">Aspetto</div><div class="sub" id="theme-sub">Tema e schermo acceso</div></div><span class="chev">›</span></button>
             <button class="item" onclick="go('links')" type="button"><div><div class="v">Collegamenti</div><div class="sub">Gemini, Google Drive, Maps, YouTube</div></div><span class="chev">›</span></button>
-            <button class="item" onclick="go('backup')" type="button"><div><div class="v">Backup e Nuvia</div><div class="sub">Esporta, importa, porta gli allenamenti in Nuvia</div></div><span class="chev">›</span></button>
+            <button class="item" onclick="go('backup')" type="button"><div><div class="v">Backup</div><div class="sub">Esporta e importa tutti i tuoi dati</div></div><span class="chev">›</span></button>
             <button class="item" onclick="go('guide')" type="button"><div><div class="v">Guida</div><div class="sub">Come si usa, per argomento</div></div><span class="chev">›</span></button>
         </div>
     </section>
@@ -905,12 +905,11 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
     </section>
 
     <section id="view-backup" class="view" data-tab="profile">
-        <header class="ph"><button class="back" onclick="go('profile')" type="button">Profilo</button><h1 class="vt">Backup e Nuvia</h1></header>
+        <header class="ph"><button class="back" onclick="go('profile')" type="button">Profilo</button><h1 class="vt">Backup</h1></header>
         <p class="sub">Un solo file con tutto: profilo, sessioni, obiettivi, percorsi, sfide, misure e risposte del Coach.</p>
         <button class="btn btn-go btn-big" onclick="exportFullBackup()" type="button">Esporta il backup</button>
         <button class="btn btn-ghost" onclick="document.getElementById('import-backup-file').click()" type="button">Importa un backup</button>
         <input type="file" id="import-backup-file" accept="application/json" hidden onchange="importFullBackup(event)" aria-label="File di backup da importare">
-        <div class="note"><b style="color:var(--ink);">Per Nuvia.</b> Lo stesso file va bene anche per Nuvia: aprila, vai in Io, Allenamenti da Tappy, e scegli “Importa da file Tappy”. Se usi lo stesso ID client di Google Drive nelle due app, Nuvia li legge da Drive senza passare dal file.</div>
         <p class="sub">I dati stanno nel browser di questo dispositivo. Aggiornare l'app non li tocca; cancellare i dati del sito sì.</p>
     </section>
 
@@ -1022,7 +1021,7 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
         <div class="sheet-body">
             <button class="btn btn-go" onclick="exportHistoryCsv(); closeSheets();" type="button">Tabella per Excel (.csv)</button>
             <button class="btn btn-ghost" onclick="exportHistory(); closeSheets();" type="button">Dati completi (.json)</button>
-            <p class="sub">Per salvare tutto, percorsi compresi, usa Profilo, Backup e Nuvia.</p>
+            <p class="sub">Per salvare tutto, percorsi compresi, usa Profilo, Backup.</p>
         </div>
     </div>
 

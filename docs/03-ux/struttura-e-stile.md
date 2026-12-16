@@ -14,7 +14,7 @@ Tre sezioni nella barra in basso (a sinistra su schermi larghi), al massimo due 
 |---|---|---|
 | Allenati | I tre modi di partire: Programma, Percorso, Libero | Dettagli del percorso, Registra all'aperto |
 | Progressi | Numeri del periodo, grafico, obiettivi, record, sessioni | Coach AI (piano, analisi, domande, stato di forma, infortuni e pause) |
-| Profilo | Sei righe | Dati personali, Dispositivi, Aspetto, Collegamenti, Backup e Nuvia, Guida |
+| Profilo | Sei righe | Dati personali, Dispositivi, Aspetto, Collegamenti, Backup, Guida |
 
 Sopra tutto, a schermo intero: **In corsa** (programma e corsa libera), **Replay** (percorso), **Prima di partire**, **Risultato**.
 
