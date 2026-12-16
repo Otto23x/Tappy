@@ -1,5 +1,9 @@
 # Tappy
 
-App web in un solo file (`index.html`) per l'allenamento su tapis roulant: 36 programmi + allenamento manuale, video di scenario, guida vocale, cruscotto live, storico con obiettivi e Coach AI (Gemini), tracker GPS per percorsi reali, replay con vista "Nastro 3/4" e sfida comandata via Bluetooth FTMS, fascia cardio, backup su Google Drive e collegamento con **Nuvia** (diario alimentare).
+App web in un solo file (`index.html`) per allenarsi sul tapis roulant.
 
-Pubblicala su GitHub Pages (https) per usare Bluetooth, GPS, API Google e installazione come app. La guida completa è nella sezione ❓ dell'app.
+- **Allenati**: 36 programmi più quello manuale, percorsi reali rigiocati sul tapis (replay o sfida comandata via Bluetooth FTMS), corsa libera che parte e si salva col nastro.
+- **Progressi**: numeri del periodo, obiettivi, record, sessioni e Coach AI (Gemini).
+- **Profilo**: dati personali, tapis e fascia cardio, tema, collegamenti (Gemini, Google Drive, Maps, YouTube), backup e passaggio degli allenamenti a **Nuvia**.
+
+Pubblicala su GitHub Pages (https) per usare Bluetooth, GPS, servizi Google e installazione sul telefono. La guida è in Profilo, Guida. Struttura e regole di stile sono in `docs/03-ux/struttura-e-stile.md`.
