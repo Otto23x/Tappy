@@ -8,7 +8,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Tappy">
-    <meta name="description" content="Tappy: allenamento interattivo su tapis roulant, percorsi reali, sfide Bluetooth FTMS e Coach AI.">
+    <meta name="description" content="Tappy: allenamento interattivo su tapis roulant, percorsi reali, sfide Bluetooth FTMS e un coach che calcola piano e analisi sul telefono.">
     <title>Tappy</title>
     <script>
     /* Tema applicato PRIMA del primo paint (niente flash chiaro/scuro). */
@@ -435,11 +435,21 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
 #toasts { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabs-h) + var(--safe-b) + 14px); z-index: 3000; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: min(92vw, 420px); }
 .toast { background: var(--ink); color: var(--app); border-radius: 14px; padding: 12px 16px; font-size: 14px; font-weight: 600; animation: up .2s ease-out; max-width: 100%; }
 .toast.out { opacity: 0; transition: opacity .25s; }
-#aiSpin { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabs-h) + var(--safe-b) + 14px); z-index: 2999; background: var(--ink); color: var(--app); border-radius: 999px; padding: 10px 16px; display: none; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
-#aiSpin.on { display: flex; }
-#aiSpin .sp { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid var(--ink-2); border-top-color: var(--app); animation: spin .8s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@media (min-width: 900px) { #toasts, #aiSpin { bottom: 24px; } }
+@media (min-width: 900px) { #toasts { bottom: 24px; } }
+
+/* ── Coach ── */
+.pday { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); min-height: 60px; }
+.pday:last-child { border-bottom: 0; }
+.pday .dn { width: 44px; flex-shrink: 0; text-align: center; font-size: 12px; font-weight: 600; color: var(--ink-2); line-height: 1.25; }
+.pday .dn b { display: block; font-family: var(--display); font-size: 18px; color: var(--ink); }
+.pday.today .dn b { color: var(--speed); }
+.pday.rest .v { color: var(--ink-2); font-weight: 600; }
+.pday .mark { color: var(--go); font-weight: 700; font-size: 13px; white-space: nowrap; }
+.pill { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 10px; white-space: nowrap; background: var(--app); color: var(--ink-2); }
+.pill.up { color: var(--go); }
+.pill.warn { color: var(--incline); }
+.pill.down { color: var(--stop); }
+#coach-questions .item[aria-pressed="true"] .v { color: var(--speed); }
     </style>
 </head>
 <body>
@@ -649,7 +659,7 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
         </div>
 
         <div class="list" style="border-top:1px solid var(--line); margin-top:8px;">
-            <button class="item" onclick="go('coach')" type="button"><div><div class="v">Coach AI</div><div class="sub">Piano, analisi, domande, stato di forma</div></div><span class="chev">›</span></button>
+            <button class="item" onclick="go('coach')" type="button"><div><div class="v">Coach</div><div class="sub">Piano della settimana, analisi, domande, stato di forma</div></div><span class="chev">›</span></button>
         </div>
 
         <div class="sec">
@@ -684,45 +694,32 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
         </div>
     </section>
 
-    <!-- ═══════════ PROGRESSI › COACH AI ═══════════ -->
+    <!-- ═══════════ PROGRESSI › COACH ═══════════ -->
     <section id="view-coach" class="view" data-tab="progress">
-        <header class="ph"><button class="back" onclick="go('progress')" type="button">Progressi</button><h1 class="vt">Coach AI</h1></header>
-        <p class="note" id="coach-nokey" hidden>Al Coach serve una chiave Gemini gratuita. <button class="link" onclick="go('links')" type="button">Aggiungila in Collegamenti</button></p>
+        <header class="ph"><button class="back" onclick="go('progress')" type="button">Progressi</button><h1 class="vt">Coach</h1></header>
+        <p class="sub">Calcolato sul telefono dai tuoi allenamenti, obiettivi, voti e pause. Si aggiorna da solo.</p>
         <div class="seg">
             <button class="active" id="coach-tab-plan" onclick="showCoachTab('plan')" type="button">Piano</button>
             <button id="coach-tab-analysis" onclick="showCoachTab('analysis')" type="button">Analisi</button>
-            <button id="coach-tab-qa" onclick="showCoachTab('qa')" type="button">Chiedi</button>
+            <button id="coach-tab-qa" onclick="showCoachTab('qa')" type="button">Domande</button>
         </div>
-        <div id="coach-pane-plan" class="stack">
-            <p class="sub">Un piano settimanale costruito su obiettivi, sessioni e voti che hai dato.</p>
-            <button class="btn btn-go" onclick="generateAiPlan()" type="button">Genera il piano</button>
-            <div id="ai-plan-status" class="sub"></div>
-            <div id="ai-plan-latest"></div>
-            <button id="ai-plan-history-toggle" class="link" style="display:none; align-self:flex-start;" onclick="toggleAiHistory('plan')" type="button">Piani precedenti</button>
-            <div id="ai-plan-history" style="display:none;"></div>
-        </div>
-        <div id="coach-pane-analysis" class="stack" style="display:none;">
-            <p class="sub">Confronta le sessioni recenti, il fisico e i voti con i tuoi obiettivi.</p>
-            <button class="btn btn-go" onclick="generateAiAnalysis()" type="button">Genera l'analisi</button>
-            <div id="ai-analysis-status" class="sub"></div>
-            <div id="ai-analysis-latest"></div>
-            <button id="ai-analysis-history-toggle" class="link" style="display:none; align-self:flex-start;" onclick="toggleAiHistory('analysis')" type="button">Analisi precedenti</button>
-            <div id="ai-analysis-history" style="display:none;"></div>
-        </div>
+        <div id="coach-pane-plan" class="stack"><div id="coach-plan" class="stack"></div></div>
+        <div id="coach-pane-analysis" class="stack" style="display:none;"><div id="coach-analysis" class="stack"></div></div>
         <div id="coach-pane-qa" class="stack" style="display:none;">
-            <label for="ai-qa-input">Una domanda sui tuoi dati</label>
-            <textarea id="ai-qa-input" rows="2" placeholder="Se continuo così, a quanti km arrivo a fine anno?"></textarea>
-            <button class="btn btn-go" onclick="askAiQuestion()" type="button">Invia la domanda</button>
-            <div id="ai-qa-status" class="sub"></div>
-            <div id="ai-qa-answer"></div>
+            <div class="list" id="coach-questions">
+                <button class="item" type="button" data-q="year" onclick="coachAnswer('year')"><span class="v">Quanti km farò quest'anno?</span><span class="chev">›</span></button>
+                <button class="item" type="button" data-q="improving" onclick="coachAnswer('improving')"><span class="v">Sto migliorando?</span><span class="chev">›</span></button>
+                <button class="item" type="button" data-q="goals" onclick="coachAnswer('goals')"><span class="v">Quando raggiungo i miei obiettivi?</span><span class="chev">›</span></button>
+                <button class="item" type="button" data-q="best" onclick="coachAnswer('best')"><span class="v">Qual è stata la mia settimana migliore?</span><span class="chev">›</span></button>
+                <button class="item" type="button" data-q="pace" onclick="coachAnswer('pace')"><span class="v">Che passo tengo di solito?</span><span class="chev">›</span></button>
+                <button class="item" type="button" data-q="rest" onclick="coachAnswer('rest')"><span class="v">Quanto riposo mi prendo?</span><span class="chev">›</span></button>
+            </div>
+            <div id="coach-answer" aria-live="polite"></div>
         </div>
 
         <div class="sec">
             <h2 class="st">Stato di forma</h2>
             <div id="sfs-box"></div>
-            <button class="btn btn-soft" onclick="aiFitness()" type="button">Commenta lo stato di forma</button>
-            <p class="sub" id="sfs-ai-status"></p>
-            <div id="sfs-ai"></div>
         </div>
 
         <div class="sec">
@@ -747,7 +744,7 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
             <button class="item" onclick="go('personal')" type="button"><div><div class="v">Dati personali</div><div class="sub">Peso, altezza, massa grassa, storico fisico</div></div><span class="chev">›</span></button>
             <button class="item" onclick="go('devices')" type="button"><div><div class="v">Dispositivi</div><div class="sub" id="dev-sub">Tapis e fascia cardio</div></div><span class="chev">›</span></button>
             <button class="item" onclick="go('appearance')" type="button"><div><div class="v">Aspetto</div><div class="sub" id="theme-sub">Tema e schermo acceso</div></div><span class="chev">›</span></button>
-            <button class="item" onclick="go('links')" type="button"><div><div class="v">Collegamenti</div><div class="sub">Gemini, Google Drive, Maps, YouTube</div></div><span class="chev">›</span></button>
+            <button class="item" onclick="go('links')" type="button"><div><div class="v">Google Maps</div><div class="sub">Satellite, altimetria e foto del posto. Facoltativo</div></div><span class="chev">›</span></button>
             <button class="item" onclick="go('backup')" type="button"><div><div class="v">Backup</div><div class="sub">Esporta e importa tutti i tuoi dati</div></div><span class="chev">›</span></button>
             <button class="item" onclick="go('guide')" type="button"><div><div class="v">Guida</div><div class="sub">Come si usa, per argomento</div></div><span class="chev">›</span></button>
         </div>
@@ -784,7 +781,6 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
             <p class="sub">Serve un tapis con Bluetooth standard FTMS e un browser come Chrome su Android o computer. Durante una sfida Tappy comanda pendenza e velocità; la pendenza resta bloccata, la velocità la regoli tu.</p>
             <details class="acc"><summary>Modello e limiti</summary><div class="acc-body">
                 <div><label for="m-model">Marca e modello</label><input id="m-model" placeholder="Bcube A8 Plus"></div>
-                <button class="btn btn-soft" onclick="aiMachineProfile()" type="button">Cerca i limiti con il Coach AI</button>
                 <div class="grid3">
                     <div><label for="m-vmax">Vel. max</label><input id="m-vmax" type="number" placeholder="16" inputmode="decimal"></div>
                     <div><label for="m-vmin">Vel. min</label><input id="m-vmin" type="number" placeholder="1" inputmode="decimal"></div>
@@ -841,72 +837,25 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
     </section>
 
     <section id="view-links" class="view" data-tab="profile">
-        <header class="ph"><button class="back" onclick="go('profile')" type="button">Profilo</button><h1 class="vt">Collegamenti</h1></header>
-        <p class="sub">Chiavi che imposti una volta. Restano solo su questo dispositivo.</p>
-
-        <div class="sec" style="margin-top:0;">
-            <h2 class="st">Gemini</h2>
-            <p class="sub">Fa funzionare il Coach AI.</p>
-            <div><label for="ai-key">Chiave API</label><input type="password" id="ai-key" autocomplete="off" onchange="saveAiKey()"></div>
-            <div><label for="ai-model">Modello</label><select id="ai-model" onchange="saveAiModel()"></select></div>
-            <div id="ai-key-status" class="sub"></div>
-            <details class="acc"><summary>Come ottenere la chiave</summary><div class="acc-body"><ol>
-                <li>Apri <b>aistudio.google.com/apikey</b> con il tuo account Google.</li>
-                <li>Premi <b>Crea chiave</b> e scegli o crea un progetto.</li>
-                <li>Copia la chiave e incollala qui sopra. È gratuita; con “auto” Tappy prova da solo i modelli disponibili.</li>
-            </ol></div></details>
+        <header class="ph"><button class="back" onclick="go('profile')" type="button">Profilo</button><h1 class="vt">Google Maps</h1></header>
+        <p class="sub">Facoltativo. Con una chiave tua le mappe dei percorsi diventano foto dal satellite, l'altimetria si ricalcola sul terreno e nel replay puoi vedere le foto del posto.</p>
+        <div class="row end">
+            <div class="grow"><label for="maps-key">Chiave API</label><input id="maps-key" type="password" autocomplete="off"></div>
+            <button class="btn btn-soft" onclick="saveMapsKey()" type="button">Salva</button>
         </div>
-
-        <div class="sec">
-            <h2 class="st">Google Drive</h2>
-            <p class="sub">Tiene gli stessi dati su telefono e computer.</p>
-            <div><label for="dCid">ID client</label><input type="text" id="dCid" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off" onchange="saveDriveSettings()"></div>
-            <div class="btns">
-                <button class="btn btn-go" onclick="driveConnect()" type="button">Collega e sincronizza</button>
-                <button class="btn btn-ghost" onclick="driveDisconnect()" type="button">Scollega questo dispositivo</button>
-            </div>
-            <div id="driveStatus" class="sub">Non collegato.</div>
-            <button class="link danger" onclick="driveDelete()" type="button" style="align-self:flex-start;">Elimina la copia su Drive</button>
-            <details class="acc"><summary>Come ottenere l'ID client</summary><div class="acc-body"><ol>
-                <li>Apri <b>console.cloud.google.com</b>, crea un progetto e in <b>API e servizi, Libreria</b> abilita <b>Google Drive API</b>.</li>
-                <li>In <b>Schermata di consenso OAuth</b> scegli <b>Esterno</b>, poi aggiungi la tua email tra gli <b>Utenti di test</b> e salva.</li>
-                <li>In <b>Credenziali</b> crea un <b>ID client OAuth</b> di tipo <b>App web</b>.</li>
-                <li>In <b>Origini JavaScript autorizzate</b> metti solo il dominio del sito, per esempio <code>https://tuonome.github.io</code>.</li>
-                <li>Copia l'ID client qui sopra e premi <b>Collega e sincronizza</b>.</li>
-            </ol><p>Scollegare tocca solo questo dispositivo. Eliminare la copia la toglie a tutti i dispositivi collegati.</p></div></details>
-        </div>
-
-        <div class="sec">
-            <h2 class="st">Google Maps</h2>
-            <p class="sub">Mappa dal satellite, altimetria precisa e foto del posto nel replay.</p>
-            <div class="row end">
-                <div class="grow"><label for="maps-key">Chiave API</label><input id="maps-key" type="password" autocomplete="off"></div>
-                <button class="btn btn-soft" onclick="saveMapsKey()" type="button">Salva</button>
-            </div>
-            <div class="sub" id="maps-status"></div>
-            <details class="acc"><summary>Come ottenere la chiave</summary><div class="acc-body"><ol>
-                <li>In <b>console.cloud.google.com</b>, nel tuo progetto, abilita <b>Maps JavaScript API</b> ed <b>Elevation API</b>.</li>
-                <li>Se vuoi le foto del posto nel replay, abilita anche <b>Street View Static API</b>.</li>
-                <li>In <b>Credenziali</b> crea una <b>Chiave API</b> e limitala al tuo sito, per esempio <code>https://tuonome.github.io/*</code>.</li>
-                <li>Al progetto serve la fatturazione attiva; il credito gratuito mensile copre l'uso personale.</li>
-            </ol></div></details>
-        </div>
-
-        <div class="sec">
-            <h2 class="st">YouTube</h2>
-            <p class="sub">Riserva per i video di scenario. Facoltativa.</p>
-            <div><label for="yt-fallback-key">Chiave API (facoltativa)</label><input type="password" id="yt-fallback-key" autocomplete="off" onchange="saveYtFallbackKey()"></div>
-            <div id="yt-fallback-status" class="sub"></div>
-            <details class="acc"><summary>Quando serve e come ottenerla</summary><div class="acc-body">
-                <p>Tappy ha già i suoi video. La chiave serve solo se tutti quelli di uno scenario risultano bloccati: in quel caso ne cerca altri.</p>
-                <ol><li>In <b>console.cloud.google.com</b> abilita <b>YouTube Data API v3</b>.</li><li>In <b>Credenziali</b> crea una <b>Chiave API</b> e incollala qui sopra.</li></ol>
-            </div></details>
-        </div>
+        <div class="sub" id="maps-status"></div>
+        <p class="sub">La chiave resta solo su questo dispositivo.</p>
+        <details class="acc"><summary>Come ottenere la chiave</summary><div class="acc-body"><ol>
+            <li>In <b>console.cloud.google.com</b> crea un progetto e abilita <b>Maps JavaScript API</b> ed <b>Elevation API</b>.</li>
+            <li>Se vuoi le foto del posto nel replay, abilita anche <b>Street View Static API</b>.</li>
+            <li>In <b>Credenziali</b> crea una <b>Chiave API</b> e limitala al tuo sito, per esempio <code>https://tuonome.github.io/*</code>.</li>
+            <li>Al progetto serve la fatturazione attiva; il credito gratuito mensile copre l'uso personale.</li>
+        </ol></div></details>
     </section>
 
     <section id="view-backup" class="view" data-tab="profile">
         <header class="ph"><button class="back" onclick="go('profile')" type="button">Profilo</button><h1 class="vt">Backup</h1></header>
-        <p class="sub">Un solo file con tutto: profilo, sessioni, obiettivi, percorsi, sfide, misure e risposte del Coach.</p>
+        <p class="sub">Un solo file con tutto: profilo, sessioni, obiettivi, percorsi, sfide e misure.</p>
         <button class="btn btn-go btn-big" onclick="exportFullBackup()" type="button">Esporta il backup</button>
         <button class="btn btn-ghost" onclick="document.getElementById('import-backup-file').click()" type="button">Importa un backup</button>
         <input type="file" id="import-backup-file" accept="application/json" hidden onchange="importFullBackup(event)" aria-label="File di backup da importare">
@@ -933,10 +882,11 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
             <details class="acc"><summary>Libero</summary><div class="acc-body">
                 <p>Con il tapis collegato non devi premere niente: quando il nastro parte comincia l'allenamento, quando si ferma viene salvato. Se hai già avviato un programma, quello ha la precedenza.</p>
             </div></details>
-            <details class="acc"><summary>Progressi e Coach AI</summary><div class="acc-body">
+            <details class="acc"><summary>Progressi e Coach</summary><div class="acc-body">
                 <p>Tocca una colonna del grafico per vedere i numeri di quel solo periodo. Tocca una sessione per darle un voto, condividerla come immagine o eliminarla.</p>
                 <p>Gli obiettivi si aggiornano da soli. Quello settimanale compare anche in fondo ad Allenati.</p>
-                <p>Il Coach usa solo i dati registrati qui. Gli servono una chiave Gemini (Profilo, Collegamenti) e almeno qualche sessione.</p>
+                <p>Il Coach non usa servizi esterni: piano della settimana, analisi e risposte sono calcolati sul telefono dai dati salvati qui. Il piano tiene conto di obiettivi, voti e pause, e aumenta il carico al massimo del 10% a settimana.</p>
+                <p>Nel piano, <b>Prepara</b> imposta programma e durata della seduta in Allenati: poi basta premere Avvia.</p>
             </div></details>
             <details class="acc"><summary>Tapis e fascia cardio</summary><div class="acc-body">
                 <p>Si collegano da <b>Profilo, Dispositivi</b> o dall'etichetta in alto in Allenati. Il Bluetooth nel browser funziona con Chrome su Android e su computer, non su iPhone.</p>
@@ -1026,7 +976,6 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
     </div>
 
     <div id="toasts" aria-live="polite"></div>
-    <div id="aiSpin"><span class="sp"></span>Il Coach sta pensando</div>
 
     <!-- ═══════════ PRIMA DI PARTIRE, RISULTATO, REPLAY ═══════════ -->
     <div id="prefly-overlay" class="overlay" role="dialog" aria-label="Prima di partire">
@@ -1035,7 +984,6 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
             <p class="sub" id="pf-summary"></p>
             <div><span class="k">Pendenza: in grigio quella vera, in arancione quella del tapis</span><canvas class="chart-cv" id="pf-slope" height="110"></canvas></div>
             <div><span class="k">Velocità: in grigio il riferimento, in blu il tuo obiettivo</span><canvas class="chart-cv" id="pf-speed" height="110"></canvas></div>
-            <p class="sub" id="pf-ai"></p>
             <div><span class="k">Ogni quanto cambiano pendenza e velocità</span>
                 <div class="chip-row" id="pf-sect" style="margin-top:4px;">
                     <button class="btn btn-soft btn-sm" data-s="10" onclick="preflySect(10)" type="button">10 s</button>
@@ -1067,8 +1015,6 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
             <p class="v" id="res-record"></p>
             <div class="kpi-grid" id="res-kpi"></div>
             <div><span class="k">Velocità lungo il percorso: in grigio l'obiettivo, in blu la tua</span><canvas class="chart-cv" id="res-chart" height="150"></canvas></div>
-            <button class="btn btn-soft" onclick="aiChallenge()" type="button">Chiedi un commento al Coach</button>
-            <p class="sub" id="res-ai-status"></p>
             <div id="res-ai"></div>
             <div class="btns">
                 <button class="btn btn-ghost btn-sm" onclick="exportChallengeGpx()" type="button">Scarica GPX</button>
@@ -1197,21 +1143,6 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
             "trail_running_montagna":    "Corsa in montagna"
         };
 
-        // Query di ricerca usate SOLO come fallback live (vedi searchYouTubeFallback),
-        // quando la libreria interna si esaurisce e l'utente ha impostato una
-        // chiave YouTube Data API opzionale in Connessioni.
-        const categorySearchQueries = {
-            "passeggiata_citta":         "slow relaxing city walk 4K POV treadmill",
-            "jogging_citta":             "city jogging virtual run 4K POV treadmill",
-            "corsa_citta":               "fast city run virtual treadmill 4K POV",
-            "passeggiata_collina":       "gentle hill walk virtual treadmill 4K nature",
-            "camminata_blanda_collina":  "moderate hill walking trail virtual treadmill 4K",
-            "corsa_collina":             "hill trail running virtual treadmill 4K POV",
-            "camminata_ripida_montagna": "steep mountain walk virtual treadmill 4K POV slow",
-            "salita_montagna":           "mountain incline hike virtual treadmill 4K POV",
-            "trail_running_montagna":    "steep mountain trail running virtual treadmill 4K POV"
-        };
-
         function shuffleArray(arr) {
             const a = arr.slice();
             for (let i = a.length - 1; i > 0; i--) {
@@ -1234,14 +1165,11 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
             loadProgram();
             loadProfileIntoForm();
             updateHeaderName();
-            loadAiKeyIntoForm();
-            loadDriveSettingsIntoForm();
-            loadYtFallbackKeyIntoForm();
+            forgetRemovedServices();
             renderWellnessStars();
             renderHistoryViews();
             loadCuePrefs();
             initUI();
-            tryDriveAuto();
         };
 
         // Quando si torna sulla pagina (es. dopo aver cambiato canzone in un'altra
@@ -1623,7 +1551,7 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
         function playCurrentQueueVideo() {
             if (videoQueue.length === 0) return;
             if (queueIndex >= videoQueue.length) {
-                tryYoutubeFallbackSearch();
+                showEmbedFallback();
                 return;
             }
             const videoId = videoQueue[queueIndex];
@@ -1640,32 +1568,6 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
                 const frame = ensureIframe();
                 frame.src = embedUrl(videoId);
                 attachPlayer();
-            }
-        }
-
-        // Riserva: quando la libreria interna è esaurita (tutti i video hanno
-        // dato errore), se l'utente ha impostato la chiave YouTube Data API
-        // opzionale in Connessioni, prova una ricerca live filtrata solo su
-        // video incorporabili, prima di arrendersi del tutto.
-        let fallbackSearchTried = false;
-        async function tryYoutubeFallbackSearch() {
-            const key = getYtFallbackKey();
-            if (!key || fallbackSearchTried) { showEmbedFallback(); return; }
-            fallbackSearchTried = true;
-            setVideoStatus('🔎 Libreria interna esaurita, provo una ricerca live di riserva...');
-            try {
-                const query = categorySearchQueries[currentQueueLabel] || categorySearchQueries[Object.keys(categoryLabels).find(k => categoryLabels[k] === currentQueueLabel)] || 'virtual walk 4K treadmill';
-                const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoSyndicated=true&maxResults=8&q=${encodeURIComponent(query)}&key=${key}`;
-                const res = await fetch(url);
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                const data = await res.json();
-                const ids = (data.items || []).map(i => i.id && i.id.videoId).filter(Boolean);
-                if (ids.length === 0) throw new Error('nessun risultato');
-                videoQueue = shuffleArray(ids);
-                queueIndex = 0;
-                playCurrentQueueVideo();
-            } catch (e) {
-                showEmbedFallback();
             }
         }
 
@@ -1705,7 +1607,6 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
             videoQueue = shuffleArray(list);
             queueIndex = 0;
             currentQueueLabel = (categoryLabels[category] || category);
-            fallbackSearchTried = false;
         }
 
         function triggerVideoUpdate() {
@@ -2028,15 +1929,6 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
 
         function clearHistoryConfirm() {
             if (!confirm('Cancellare TUTTO lo storico allenamenti su QUESTO dispositivo? Non si può annullare.')) return;
-            const driveOn = loadDriveSettings().on;
-            if (driveOn && !confirm('Drive è collegato. Vuoi che questa cancellazione si propaghi anche agli ALTRI dispositivi tramite Drive?\n\nOK = sì, propaga (verrà sovrascritto il backup condiviso).\nAnnulla = no, scollega questo dispositivo così gli altri e il backup su Drive restano intatti.')) {
-                // Scollega questo dispositivo: la cancellazione resta locale e non sovrascrive il backup condiviso
-                driveClearToken();
-                try { localStorage.removeItem(SYNCED_ONCE_KEY); } catch (e) {}
-                const s = loadDriveSettings(); s.on = false;
-                localStorage.setItem(DRIVE_SETTINGS_KEY, JSON.stringify(s));
-                const st = document.getElementById('driveStatus'); if (st) st.innerText = 'Dispositivo scollegato da Drive (il backup remoto è intatto).';
-            }
             saveHistoryData([]);
             renderHistoryViews();
         }
@@ -2129,7 +2021,7 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
 
         /* ═══════════════════════════════════════════════════════════════
            STORICO FISICO: peso/altezza/massa grassa nel tempo, per
-           confrontarli con le performance nelle analisi del Coach AI.
+           confrontarli con le performance nelle analisi del Coach.
            ═══════════════════════════════════════════════════════════════ */
         const BODY_HISTORY_KEY = 'bcube_body_history';
 
@@ -2394,155 +2286,30 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
             if (!it) return;
             it.feeling = (it.feeling === n ? 0 : n); // ritocca: ritocco stessa stella = azzera
             saveHistoryData(hist);
-            // manteniamo anche il benessere del giorno per il Coach AI
+            // manteniamo anche il benessere del giorno per il Coach
             if (it.feeling > 0) { const w = loadWellness(); w[new Date(it.dateISO).toISOString().slice(0,10)] = { rating: it.feeling }; saveWellnessData(w); }
             renderSessionList();
             if (SESSION_OPEN === id) openSession(id);
         }
 
-        /* ═══════════════════════════════════════════════════════════════
-           COACH AI (Gemini): piano di allenamento iniziale + analisi
-           periodiche dei progressi. Ogni generazione resta salvata in uno
-           storico (la più recente per prima).
-           ═══════════════════════════════════════════════════════════════ */
-        const AI_KEY_STORAGE = 'bcube_ai_key';
-        const AI_MODEL_STORAGE = 'bcube_ai_model';
+        /* Registro dei vecchi testi del Coach basato su Gemini: non si mostra
+           più, ma resta nei backup per non perdere dati già salvati. */
         const AI_LOG_KEY = 'bcube_ai_log';
-
-        // Stessa catena di modelli/fallback del Diario Dieta & Sport: "auto"
-        // prova in ordine i modelli Flash (gratuiti); un modello scelto a mano
-        // viene provato per primo e poi si ripiega comunque sulla catena Flash
-        // se non disponibile. I modelli Pro in fondo richiedono fatturazione.
-        const GEM_CHAIN = ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
-        const GEM_ALL = ["auto"].concat(GEM_CHAIN, ["gemini-3.1-pro-preview", "gemini-2.5-pro"]);
-
-        function gemModelsToTry() {
-            const m = localStorage.getItem(AI_MODEL_STORAGE) || "auto";
-            return m === "auto" ? GEM_CHAIN : [m].concat(GEM_CHAIN.filter(x => x !== m));
-        }
-
-        const YT_FALLBACK_KEY_STORAGE = 'bcube_yt_fallback_key';
-        function saveYtFallbackKey() {
-            const key = document.getElementById('yt-fallback-key').value.trim();
-            if (key) {
-                localStorage.setItem(YT_FALLBACK_KEY_STORAGE, key);
-                document.getElementById('yt-fallback-status').innerText = '✅ Chiave salvata: ricerca live di riserva attiva.';
-            }
-        }
-        function loadYtFallbackKeyIntoForm() {
-            const key = localStorage.getItem(YT_FALLBACK_KEY_STORAGE) || '';
-            document.getElementById('yt-fallback-key').value = key;
-            document.getElementById('yt-fallback-status').innerText = key ? '✅ Chiave salvata: ricerca live di riserva attiva.' : 'Senza chiave: si usa solo la libreria video interna.';
-        }
-        function getYtFallbackKey() { return localStorage.getItem(YT_FALLBACK_KEY_STORAGE) || ''; }
-
-        function saveAiKey() {
-            const key = document.getElementById('ai-key').value.trim();
-            if (key) {
-                localStorage.setItem(AI_KEY_STORAGE, key);
-                document.getElementById('ai-key-status').innerText = '✅ Chiave salvata: Coach AI attivo.';
-            }
-        }
-        function saveAiModel() {
-            localStorage.setItem(AI_MODEL_STORAGE, document.getElementById('ai-model').value);
-        }
-        function loadAiKeyIntoForm() {
-            const key = localStorage.getItem(AI_KEY_STORAGE) || '';
-            document.getElementById('ai-key').value = key;
-            document.getElementById('ai-key-status').innerText = key ? '✅ Chiave salvata: Coach AI attivo.' : 'Senza chiave: Coach AI non disponibile.';
-
-            const modelSelect = document.getElementById('ai-model');
-            if (modelSelect.options.length === 0) {
-                GEM_ALL.forEach(m => {
-                    const opt = document.createElement('option');
-                    opt.value = m;
-                    opt.innerText = m === 'auto' ? 'auto (consigliato)' : m;
-                    modelSelect.appendChild(opt);
-                });
-            }
-            modelSelect.value = localStorage.getItem(AI_MODEL_STORAGE) || 'auto';
-        }
-        function getAiKey() { return localStorage.getItem(AI_KEY_STORAGE) || ''; }
-
         function loadAiLog() {
             try { return JSON.parse(localStorage.getItem(AI_LOG_KEY)) || []; }
             catch (e) { return []; }
         }
         function saveAiLogData(arr) { localStorage.setItem(AI_LOG_KEY, JSON.stringify(arr)); touchContent(); }
 
-        const geminiWait = ms => new Promise(r => setTimeout(r, ms));
-
-        // Indicatore "AI in corso" globale (visibile da qualunque scheda, Run o Storico)
-        let AIBUSY = 0;
-        function aiBusy() { AIBUSY++; const e = document.getElementById('aiSpin'); if (e) e.classList.add('on'); }
-        function aiDone() { AIBUSY = Math.max(0, AIBUSY - 1); if (AIBUSY === 0) { const e = document.getElementById('aiSpin'); if (e) e.classList.remove('on'); } }
-
-        // Chiamata Gemini robusta: fino a 3 tentativi per modello con backoff su
-        // 429/503/rete; passa al modello successivo su 404/quota esaurita;
-        // errori tipizzati per messaggi chiari (stessa logica del Diario Dieta).
-        async function geminiCallSimple(prompt) {
-            aiBusy();
-            try { return await geminiCallInner(prompt); }
-            finally { aiDone(); }
+        /* Chiavi e accessi di servizi tolti dall'app (Gemini, Google Drive,
+           YouTube): li cancelliamo, così non restano credenziali inutilizzate. */
+        function forgetRemovedServices() {
+            ['bcube_ai_key', 'bcube_ai_model', 'bcube_yt_fallback_key', 'bcube_dtoken', 'bcube_drive', 'bcube_synced_once']
+                .forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
         }
 
-        async function geminiCallInner(prompt) {
-            const key = getAiKey();
-            if (!key) throw new Error('Nessuna chiave Gemini impostata (vedi Connessioni).');
-
-            let lastErr = null;
-            for (const model of gemModelsToTry()) {
-                for (let attempt = 0; attempt < 3; attempt++) {
-                    try {
-                        const ctrl = new AbortController();
-                        const to = setTimeout(() => ctrl.abort(), 25000);
-                        let res;
-                        try {
-                            res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-                                signal: ctrl.signal
-                            });
-                        } finally { clearTimeout(to); }
-
-                        if (res.status === 429) { lastErr = new Error('quota'); break; }          // quota: cambia modello
-                        if (res.status === 404) { lastErr = new Error('modello'); break; }         // modello assente: cambia
-                        if (res.status === 503 || res.status === 500) { lastErr = new Error('busy'); await geminiWait(800 * (attempt + 1)); continue; } // sovraccarico: riprova
-                        if (res.status === 400) throw new Error('badkey');                          // chiave/permessi
-                        if (!res.ok) throw new Error('HTTP ' + res.status);
-
-                        const data = await res.json();
-                        if (data.promptFeedback && data.promptFeedback.blockReason) throw new Error('blocked');
-                        const text = (data.candidates && data.candidates[0] && data.candidates[0].content.parts.map(p => p.text || '').join('')) || '';
-                        if (!text) throw new Error('empty');
-                        return text;
-                    } catch (e) {
-                        lastErr = e;
-                        const msg = String(e.message || e);
-                        if (e.name === 'AbortError' || /Failed to fetch|NetworkError|load failed/i.test(msg)) { await geminiWait(700 * (attempt + 1)); continue; } // rete: riprova
-                        if (/quota|modello/.test(msg)) break; // già gestiti sopra
-                        break; // badkey/blocked/empty/altro: non riprovare, prova prossimo modello
-                    }
-                }
-            }
-
-            const messages = {
-                quota: 'Quota Gemini esaurita su tutti i modelli disponibili, riprova più tardi.',
-                modello: 'Nessuno dei modelli configurati risulta disponibile con questa chiave.',
-                badkey: 'Chiave non valida o senza permessi per questo modello (spesso i modelli Pro richiedono fatturazione). Controlla la chiave o scegli un modello Flash.',
-                blocked: 'Risposta bloccata dai filtri di sicurezza.',
-                busy: 'I server Gemini sono sovraccarichi al momento, riprova tra poco.',
-                empty: 'Risposta vuota da Gemini.'
-            };
-            const key2 = lastErr ? String(lastErr.message || lastErr) : '';
-            throw new Error(messages[key2] || (lastErr ? lastErr.message : 'Errore sconosciuto'));
-        }
-
-        // Riassume tutti i dati disponibili in un testo compatto da passare
-        // all'AI: obiettivi, ultime sessioni, fisico, umore.
         /* ═══════════════════════════════════════════════════════════════
-           INFORTUNI / PAUSE: periodi da segnalare al Coach AI, per non
+           INFORTUNI / PAUSE: periodi di cui il Coach tiene conto, per non
            consigliare di aumentare il carico durante un recupero.
            ═══════════════════════════════════════════════════════════════ */
         const INJURIES_KEY = 'bcube_injuries';
@@ -2636,275 +2403,11 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
             }
         }
 
-        function buildAiContextSummary() {
-            const profile = loadProfile();
-            const goals = loadGoals();
-            const history = loadHistory().slice().sort((a, b) => new Date(b.dateISO) - new Date(a.dateISO));
-            const recent = history.slice(0, 15);
-            const body = loadBodyHistory().slice().sort((a, b) => new Date(b.dateISO) - new Date(a.dateISO)).slice(0, 6);
-            const wellness = loadWellness();
-            const injuries = loadInjuries();
-            const today = new Date().toISOString().slice(0, 10);
-
-            const goalsTxt = goals.length
-                ? goals.map(g => '- ' + g.description).join('\n')
-                : '(nessun obiettivo impostato)';
-
-            const sessionsTxt = recent.length
-                ? recent.map(e => {
-                    const day = e.dateISO.slice(0, 10);
-                    const w = wellness[day] ? `, energia quel giorno: ${wellness[day].rating}/5★` : '';
-                    return `- ${day}: ${e.program}, ${formatHoursMinutes(e.durationSec)}, ${e.km.toFixed(2)} km, ${e.avgSpeed.toFixed(1)} km/h${w}`;
-                }).join('\n')
-                : '(nessuna sessione registrata ancora)';
-
-            const bodyTxt = body.length
-                ? body.map(b => `- ${b.dateISO.slice(0, 10)}: ${b.weightKg} kg${b.bodyFatPct ? `, MG ${b.bodyFatPct}%` : ''}`).join('\n')
-                : '(nessuna misurazione registrata)';
-
-            const activeInjuries = injuries.filter(i => !i.end || i.end >= today);
-            const injuriesTxt = activeInjuries.length
-                ? activeInjuries.map(i => `- ${i.note} (dal ${i.start}${i.end ? ' al ' + i.end : ', in corso'})`).join('\n')
-                : '(nessun infortunio/pausa attivo)';
-
-            return `OBIETTIVI:
-${goalsTxt}
-
-SESSIONI RECENTI (dalla più recente):
-${sessionsTxt}
-
-FISICO RECENTE:
-${bodyTxt}
-
-INFORTUNI/PAUSE ATTIVI:
-${injuriesTxt}`;
-        }
-
-        const AI_RULES = `REGOLE DI RISPOSTA (obbligatorie):
-- Usa ESCLUSIVAMENTE i dati elencati sopra (sessioni, voti di energia 1-5★, fisico, infortuni). Non inventare né dedurre informazioni non presenti (non ipotizzare cause, umore, o eventi non riportati).
-- Sii sintetico: massimo 120 parole, frasi dirette, senza premesse né ripetizioni.
-- Se un infortuno/pausa è attivo, non consigliare di aumentare il carico.`;
-
-        async function generateAiPlan() {
-            const statusEl = document.getElementById('ai-plan-status');
-            if (!getAiKey()) { statusEl.innerText = '⚠️ Inserisci prima la chiave Gemini in Connessioni.'; return; }
-            statusEl.innerText = '⏳ Genero il piano…';
-            try {
-                const context = buildAiContextSummary();
-                const prompt = `Sei un personal trainer per corsa/camminata su tapis roulant. Proponi un piano di allenamento settimanale (giorni, durata, intensità) coerente con gli obiettivi e la situazione riportata.
-
-${context}
-
-${AI_RULES}
-Formato risposta: elenco puntato breve, niente introduzioni.`;
-                const text = await geminiCallSimple(prompt);
-                const log = loadAiLog();
-                log.push({ id: Date.now() + '-ai', dateISO: new Date().toISOString(), type: 'plan', content: text });
-                saveAiLogData(log);
-                statusEl.innerText = '✅ Piano generato.';
-                renderAiSections();
-            } catch (e) {
-                statusEl.innerText = '⚠️ ' + e.message;
-            }
-        }
-
-        async function generateAiAnalysis() {
-            const statusEl = document.getElementById('ai-analysis-status');
-            if (!getAiKey()) { statusEl.innerText = '⚠️ Inserisci prima la chiave Gemini in Connessioni.'; return; }
-            statusEl.innerText = '⏳ Analizzo i progressi…';
-            try {
-                const context = buildAiContextSummary();
-                const prompt = `Sei un personal trainer. Valuta i progressi verso gli obiettivi usando i dati sotto: quantità di sessioni, velocità media nel tempo, coerenza con gli obiettivi, ed eventuale correlazione con l'energia riportata (★) e il fisico.
-
-${context}
-
-${AI_RULES}
-Formato risposta: 3 righe max — 1) stato sintetico, 2) un dato numerico rilevante, 3) un suggerimento concreto.`;
-                const text = await geminiCallSimple(prompt);
-                const log = loadAiLog();
-                log.push({ id: Date.now() + '-ai', dateISO: new Date().toISOString(), type: 'analysis', content: text });
-                saveAiLogData(log);
-                statusEl.innerText = '✅ Analisi generata.';
-                renderAiSections();
-            } catch (e) {
-                statusEl.innerText = '⚠️ ' + e.message;
-            }
-        }
-
-        // 💬 Chiedi all'AI: domanda libera dell'utente sui propri dati/risultati,
-        // con filtro di pertinenza (se fuori tema, l'AI restituisce NON_PERTINENTE).
-        async function askAiQuestion() {
-            const input = document.getElementById('ai-qa-input');
-            const statusEl = document.getElementById('ai-qa-status');
-            const answerEl = document.getElementById('ai-qa-answer');
-            const q = (input && input.value || '').trim();
-            answerEl.innerHTML = '';
-            if (!q) { statusEl.innerText = 'Scrivi prima una domanda.'; return; }
-            if (!getAiKey()) { statusEl.innerText = '⚠️ Inserisci prima la chiave Gemini in Connessioni.'; return; }
-            statusEl.innerText = '🤔 Sto pensando…';
-            try {
-                const context = buildAiContextSummary();
-                const prompt = `Sei l'assistente della app Tappy (allenamento su tapis roulant). L'utente ti fa una domanda sui suoi dati di allenamento, obiettivi e progressi. Usa SOLO i dati qui sotto.
-
-${context}
-
-DOMANDA DELL'UTENTE: "${q}"
-
-REGOLE:
-- Se la domanda NON riguarda l'allenamento, i risultati, gli obiettivi, i progressi, il fisico o il benessere registrati in questa app, rispondi ESATTAMENTE con la sola parola: NON_PERTINENTE (in maiuscolo, senza altro).
-- Altrimenti rispondi in italiano, massimo 120 parole, diretto e concreto, basandoti solo sui dati sopra. Se servono stime (es. km/anno), calcolale dal ritmo recente e dichiara che è una proiezione. Se i dati sono insufficienti, dillo.`;
-                const text = await geminiCallSimple(prompt);
-                if (String(text).trim().toUpperCase().startsWith('NON_PERTINENTE')) {
-                    statusEl.innerText = '';
-                    answerEl.innerHTML = '<div class="session-meta" style="color:var(--accent-orange); margin-top:8px;">⚠️ Posso rispondere solo a domande sui tuoi dati di allenamento, obiettivi e progressi.</div>';
-                    return;
-                }
-                statusEl.innerText = '';
-                const safe = String(text).replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                answerEl.innerHTML = `<div style="border:1px solid var(--border-color); border-radius:10px; padding:10px; margin-top:8px; background:var(--bg-primary); font-size:12px; white-space:pre-wrap; line-height:1.5;">${safe}</div>`;
-            } catch (e) {
-                statusEl.innerText = '⚠️ ' + e.message;
-                answerEl.innerHTML = '';
-            }
-        }
-
-        function deleteAiLogEntry(id) {
-            saveAiLogData(loadAiLog().filter(l => l.id !== id));
-            renderAiSections();
-        }
-
-        function aiCardHtml(l) {
-            const d = new Date(l.dateISO);
-            const dateStr = d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-            const esc = (l.content || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            return `<div style="border:1px solid var(--border-color); border-radius:10px; padding:10px; margin-bottom:8px; background:var(--bg-primary);">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                    <span class="session-meta">${dateStr}</span>
-                    <button class="session-del" onclick="deleteAiLogEntry('${l.id}')" aria-label="Elimina">✕</button>
-                </div>
-                <div style="font-size:12px; white-space:pre-wrap; line-height:1.5;">${esc}</div>
-            </div>`;
-        }
-
-        function toggleAiHistory(type) {
-            const el = document.getElementById('ai-' + type + '-history');
-            el.style.display = (el.style.display === 'none' || el.style.display === '') ? 'block' : 'none';
-        }
-
-        // Piano e Analisi sono resi separatamente: solo l'ultimo espanso,
-        // il resto dietro un "▼ Storico" a tendina — per non far diventare
-        // la pagina interminabile con tante generazioni nel tempo.
-        function renderAiSections() {
-            const log = loadAiLog().slice().sort((a, b) => new Date(b.dateISO) - new Date(a.dateISO));
-            ['plan', 'analysis'].forEach(type => {
-                const items = log.filter(l => l.type === type);
-                const latestMount = document.getElementById('ai-' + type + '-latest');
-                const historyToggle = document.getElementById('ai-' + type + '-history-toggle');
-                const historyMount = document.getElementById('ai-' + type + '-history');
-                if (items.length === 0) {
-                    latestMount.innerHTML = `<div class="session-meta">Nessun${type === 'plan' ? ' piano generato' : 'a analisi generata'} ancora.</div>`;
-                    historyToggle.style.display = 'none';
-                    historyMount.style.display = 'none';
-                    return;
-                }
-                latestMount.innerHTML = aiCardHtml(items[0]);
-                if (items.length > 1) {
-                    historyToggle.style.display = 'block';
-                    historyToggle.innerText = `▼ Storico ${type === 'plan' ? 'piani' : 'analisi'} precedenti (${items.length - 1})`;
-                    historyMount.innerHTML = items.slice(1).map(aiCardHtml).join('');
-                } else {
-                    historyToggle.style.display = 'none';
-                    historyMount.style.display = 'none';
-                }
-            });
-        }
-
-        /* ═══════════════════════════════════════════════════════════════
-           GOOGLE DRIVE SYNC (GSI + Drive REST, scope drive.appdata) —
-           stesso pattern usato nel Diario Dieta & Sport.
-           ═══════════════════════════════════════════════════════════════ */
-        const DRIVE_SETTINGS_KEY = 'bcube_drive';
-        let DTOKEN = null, tokenClient = null, driveReauthed = false;
-        /* Cache del token d'accesso Drive: dopo il primo consenso, entro la sua
-           durata (~1h) l'app riusa il token salvato senza richiedere di nuovo
-           l'accesso, anche dopo un riavvio; alla scadenza si rinnova in silenzio. */
-        const DTOK_KEY = 'bcube_dtoken';
-        function driveSaveToken(t) {
-            try {
-                if (t && t.access_token) {
-                    DTOKEN = t.access_token;
-                    const exp = Date.now() + (((+t.expires_in || 3600) - 90) * 1000);
-                    localStorage.setItem(DTOK_KEY, JSON.stringify({ tok: t.access_token, exp }));
-                }
-            } catch (e) {}
-        }
-        function driveCachedToken() {
-            try {
-                const c = JSON.parse(localStorage.getItem(DTOK_KEY) || 'null');
-                if (c && c.tok && c.exp && Date.now() < c.exp) return c.tok;
-            } catch (e) {}
-            return null;
-        }
-        function driveClearToken() { DTOKEN = null; try { localStorage.removeItem(DTOK_KEY); } catch (e) {} }
-        function driveSilentAuth() {
-            const s = loadDriveSettings();
-            if (!(s.cid)) return;
-            loadGSI(() => {
-                try {
-                    tokenClient = google.accounts.oauth2.initTokenClient({
-                        client_id: s.cid,
-                        scope: 'https://www.googleapis.com/auth/drive.appdata',
-                        callback: async t => {
-                            if (t && t.access_token) {
-                                driveSaveToken(t);
-                                await driveSyncOnStart();
-                                const st = document.getElementById('driveStatus'); if (st) st.innerText = '✅ Sincronizzato con Drive.';
-                            }
-                        },
-                        error_callback: () => {}
-                    });
-                    tokenClient.requestAccessToken({ prompt: '' });
-                } catch (e) {}
-            });
-        }
-
-        function loadDriveSettings() {
-            try { return JSON.parse(localStorage.getItem(DRIVE_SETTINGS_KEY)) || {}; }
-            catch (e) { return {}; }
-        }
-        function saveDriveSettings() {
-            const s = {
-                cid: document.getElementById('dCid').value.trim(),
-                on: loadDriveSettings().on || false
-            };
-            localStorage.setItem(DRIVE_SETTINGS_KEY, JSON.stringify(s));
-        }
-        function loadDriveSettingsIntoForm() {
-            const s = loadDriveSettings();
-            document.getElementById('dCid').value = s.cid || '';
-            const st = document.getElementById('driveStatus');
-            if (st) st.innerText = s.on
-                ? "Configurato: a ogni avvio l'app si riconnette da sola, confronta i timestamp e carica la versione più recente (telefono e PC condividono così gli stessi dati). Auto-save attivo."
-                : 'Non connesso.';
-        }
-
-        /* Timestamp di CONTENUTO persistito: si aggiorna solo quando i dati
-           cambiano davvero (vedi wrapper touchContent() sui save*Data più sotto),
-           mai a ogni apertura dell'app. Serve per confrontare in modo affidabile
-           "chi ha i dati più recenti" tra più dispositivi collegati alla stessa
-           cartella Drive. Non usare Date.now() qui: cambierebbe a ogni lettura. */
+        /* Data dell'ultima modifica ai dati: cambia solo quando i dati cambiano
+           davvero, mai a ogni apertura dell'app. Finisce nel backup ("updated"). */
         const TOUCH_KEY = 'bcube_content_updated';
         function touchContent() { try { localStorage.setItem(TOUCH_KEY, new Date().toISOString()); } catch (e) {} }
         function getContentUpdated() { try { return localStorage.getItem(TOUCH_KEY) || ''; } catch (e) { return ''; } }
-        // Questo dispositivo ha già completato una sincronizzazione con Drive?
-        // Serve a distinguere il PRIMO collegamento di un nuovo dispositivo
-        // (dove non bisogna mai spingere dati "vuoti" sopra un backup reale)
-        // dalle sincronizzazioni successive (dove basta confrontare i timestamp).
-        const SYNCED_ONCE_KEY = 'bcube_synced_once';
-        function hasRealLocalContent() {
-            return loadHistory().length > 0 || loadGoals().length > 0 || loadBodyHistory().length > 0;
-        }
-
         function collectAllData() {
             return {
                 profile: loadProfile(),
@@ -2931,160 +2434,6 @@ REGOLE:
             try { localStorage.setItem(TOUCH_KEY, d.updated || new Date().toISOString()); } catch (e) {}
         }
 
-        function loadGSI(cb) {
-            if (window.google && google.accounts) return cb();
-            const s = document.createElement('script');
-            s.src = 'https://accounts.google.com/gsi/client';
-            s.onload = cb;
-            s.onerror = () => alert('Impossibile caricare Google Identity (offline?).');
-            document.head.appendChild(s);
-        }
-
-        window.driveConnect = () => {
-            saveDriveSettings();
-            const s = loadDriveSettings();
-            if (!s.cid) return alert('Inserisci il CLIENT_ID.');
-            if (window.location.protocol === 'file:') return alert("L'OAuth Google non funziona da file:// — pubblica l'app su https (es. GitHub Pages) e registra l'origine nel progetto Google Cloud.");
-            loadGSI(() => {
-                tokenClient = google.accounts.oauth2.initTokenClient({
-                    client_id: s.cid,
-                    scope: 'https://www.googleapis.com/auth/drive.appdata',
-                    callback: async t => {
-                        driveSaveToken(t);
-                        const settings = loadDriveSettings(); settings.on = true;
-                        localStorage.setItem(DRIVE_SETTINGS_KEY, JSON.stringify(settings));
-                        document.getElementById('driveStatus').innerText = '✅ Connesso. Sincronizzo…';
-                        await driveSyncOnStart();
-                    }
-                });
-                tokenClient.requestAccessToken();
-            });
-        };
-
-        async function driveFind() {
-            const r = await fetch("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D%27bcube_backup.json%27&fields=files(id,modifiedTime)",
-                { headers: { Authorization: 'Bearer ' + DTOKEN } });
-            if (r.status === 401) { driveClearToken(); throw new Error('auth'); }
-            const j = await r.json();
-            return (j.files && j.files[0]) || null;
-        }
-
-        window.driveUpload = async () => {
-            if (!DTOKEN) return alert('Connettiti prima a Drive.');
-            try {
-                const f = await driveFind();
-                const meta = { name: 'bcube_backup.json', parents: f ? undefined : ['appDataFolder'] };
-                const boundary = '-------bcube';
-                const body = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) +
-                    '\r\n--' + boundary + '\r\nContent-Type: application/json\r\n\r\n' + JSON.stringify(collectAllData()) + '\r\n--' + boundary + '--';
-                const url = 'https://www.googleapis.com/upload/drive/v3/files' + (f ? '/' + f.id : '') + '?uploadType=multipart';
-                await fetch(url, {
-                    method: f ? 'PATCH' : 'POST',
-                    headers: { Authorization: 'Bearer ' + DTOKEN, 'Content-Type': 'multipart/related; boundary=' + boundary },
-                    body
-                });
-                document.getElementById('driveStatus').innerText = '✅ Salvato su Drive alle ' + new Date().toLocaleTimeString('it-IT');
-                try { localStorage.setItem(SYNCED_ONCE_KEY, '1'); } catch (e2) {}
-            } catch (e) { alert('Errore Drive: ' + e.message); }
-        };
-
-        window.driveImport = async () => {
-            if (!DTOKEN) return alert('Connettiti prima a Drive.');
-            try {
-                const f = await driveFind();
-                if (!f) return alert('Nessun backup trovato su Drive.');
-                if (!confirm('Importo il backup da Drive del ' + new Date(f.modifiedTime).toLocaleString('it-IT') + '? Sovrascrive i dati locali.')) return;
-                const r = await fetch('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media', { headers: { Authorization: 'Bearer ' + DTOKEN } });
-                applyAllData(await r.json());
-                try { localStorage.setItem(SYNCED_ONCE_KEY, '1'); } catch (e2) {}
-                location.reload();
-            } catch (e) { alert('Errore importazione: ' + e.message); }
-        };
-
-        // Scollega SOLO questo dispositivo: non tocca il backup su Drive né gli
-        // altri dispositivi; ferma la sync qui e dimentica il token locale.
-        window.driveDisconnect = async () => {
-            if (!confirm('Scollegare SOLO questo dispositivo da Drive?\n\nIl backup su Drive e gli altri dispositivi restano intatti. Potrai ricollegarti quando vuoi.')) return;
-            driveClearToken();
-            try { localStorage.removeItem(SYNCED_ONCE_KEY); } catch (e) {}
-            const s = loadDriveSettings(); s.on = false;
-            localStorage.setItem(DRIVE_SETTINGS_KEY, JSON.stringify(s));
-            const st = document.getElementById('driveStatus'); if (st) st.innerText = 'Dispositivo scollegato da Drive (il backup remoto è intatto).';
-        };
-
-        // Elimina il backup su Drive: riguarda TUTTI i dispositivi collegati.
-        window.driveDelete = async (silent) => {
-            if (!DTOKEN) { if (!silent) alert('Connettiti prima a Drive.'); return; }
-            if (!silent && !confirm('Eliminare il backup da Google Drive?\n\nATTENZIONE: sparirà da TUTTI i dispositivi collegati a questo account, non solo da questo. I dati locali di questo dispositivo restano finché non li cancelli a parte.')) return;
-            try {
-                const f = await driveFind();
-                if (f) await fetch('https://www.googleapis.com/drive/v3/files/' + f.id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + DTOKEN } });
-                if (!silent) { const st = document.getElementById('driveStatus'); if (st) st.innerText = '🗑️ Backup eliminato da Drive.'; alert('Backup eliminato da Drive.'); }
-            } catch (e) { if (!silent) alert('Errore eliminazione: ' + e.message); }
-        };
-
-        function tryDriveAuto() {
-            const s = loadDriveSettings();
-            if (!(s.on && s.cid) || window.location.protocol === 'file:') return;
-            const cached = driveCachedToken();
-            if (cached) {
-                DTOKEN = cached;
-                driveSyncOnStart()
-                    .then(() => { const st = document.getElementById('driveStatus'); if (st) st.innerText = '✅ Sincronizzato con Drive.'; })
-                    .catch(() => {});
-                return;
-            }
-            driveSilentAuth();
-        }
-
-        async function driveSyncOnStart() {
-            try {
-                const f = await driveFind();
-                if (!f) { try { localStorage.setItem(SYNCED_ONCE_KEY, '1'); } catch (e2) {} return driveUpload(); } // nessun backup: primo dispositivo, carico i miei dati
-
-                const r = await fetch('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media', { headers: { Authorization: 'Bearer ' + DTOKEN } });
-                if (r.status === 401) { driveClearToken(); throw new Error('auth'); }
-                const remote = await r.json();
-                const rT = new Date((remote && remote.updated) || 0).getTime();
-                const lT = new Date(getContentUpdated() || 0).getTime();
-                const firstSyncOnThisDevice = !localStorage.getItem(SYNCED_ONCE_KEY);
-
-                if (firstSyncOnThisDevice) {
-                    // Primo collegamento di QUESTO dispositivo a Drive: qui sta il bug
-                    // che impediva la sincronizzazione tra telefono e tablet. Un
-                    // dispositivo appena aperto non ha mai un timestamp di contenuto
-                    // significativo, quindi non va mai usato per decidere se
-                    // sovrascrivere un backup che può contenere i dati veri di un
-                    // altro dispositivo. Se qui non c'è nulla di reale, adottiamo
-                    // sempre il backup silenziosamente; se invece questo dispositivo
-                    // ha già dati suoi mai sincronizzati, chiediamo una sola volta.
-                    if (!hasRealLocalContent()) {
-                        applyAllData(remote);
-                        try { localStorage.setItem(SYNCED_ONCE_KEY, '1'); } catch (e2) {}
-                        location.reload();
-                        return;
-                    }
-                    const useRemote = confirm('Questo dispositivo non si è mai sincronizzato con Drive. È già presente un backup del ' +
-                        new Date(remote.updated || f.modifiedTime).toLocaleString('it-IT') +
-                        '.\n\nOK = usa i dati di Drive (quelli presenti solo su questo dispositivo andranno persi)\nAnnulla = mantieni i dati di questo dispositivo e sovrascrivi Drive');
-                    try { localStorage.setItem(SYNCED_ONCE_KEY, '1'); } catch (e2) {}
-                    if (useRemote) { applyAllData(remote); location.reload(); }
-                    else { driveUpload(); }
-                    return;
-                }
-
-                // Sincronizzazioni successive: confronto silenzioso tra timestamp
-                // di CONTENUTO (aggiornati solo quando i dati cambiano davvero),
-                // non tra "adesso" e l'ora del file su Drive.
-                if (rT > lT + 2000) { applyAllData(remote); location.reload(); }
-                else if (lT > rT + 2000) { driveUpload(); }
-                // altrimenti sono già allineati: non fare nulla
-            } catch (e) {
-                if (String(e && e.message) === 'auth' && !driveReauthed) { driveReauthed = true; driveSilentAuth(); }
-            }
-        }
-
-
         /* Tre sezioni (Allenati, Progressi, Profilo); le altre sono pagine
            che si aprono da una sezione e hanno il loro "indietro". */
         const PAGES = ['train', 'progress', 'profile', 'route', 'record', 'coach', 'personal', 'devices', 'appearance', 'links', 'backup', 'guide'];
@@ -3103,7 +2452,7 @@ REGOLE:
             });
             if (name === 'progress' || name === 'personal') renderHistoryViews();
             if (name === 'train' || name === 'coach') { try { simRenderAll(); } catch (e) {} }
-            if (name === 'coach') document.getElementById('coach-nokey').hidden = !!getAiKey();
+            if (name === 'coach') renderCoach();
             if (name === 'record') { try { if (REC) drawLiveMap(true); } catch (e) {} }
             if (!fromHistory && name !== currentView) { try { history.pushState({ v: name }, '', '#' + name); } catch (e) {} }
             currentView = name;
@@ -3364,7 +2713,7 @@ REGOLE:
             renderBodyHistory();
             renderGoalList();
             renderWellnessList();
-            renderAiSections();
+            renderCoach();
             renderInjuryList();
             renderPersonalRecords();
             renderReminderBanner();
@@ -3715,7 +3064,7 @@ REGOLE:
 
         function showCoachTab(t) {
             ['plan', 'analysis', 'qa'].forEach(k => {
-                const p = document.getElementById('coach-pane-' + k); if (p) p.style.display = k === t ? 'block' : 'none';
+                const p = document.getElementById('coach-pane-' + k); if (p) p.style.display = k === t ? '' : 'none';
                 const b = document.getElementById('coach-tab-' + k); if (b) b.classList.toggle('active', k === t);
             });
         }
@@ -3824,6 +3173,286 @@ REGOLE:
             openSheet('session-sheet');
             SESSION_OPEN = id;
         }
+
+        /* ═══════════════════════════════════════════════════════════════
+           COACH — tutto calcolato qui, dai dati salvati sul telefono.
+           Nessun servizio esterno: le stesse sessioni danno sempre lo
+           stesso piano e la stessa analisi.
+           ═══════════════════════════════════════════════════════════════ */
+        const DAY_MS = 86400000;
+        const avgOf = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+        const kmFmt = v => v.toFixed(1).replace('.', ',');
+
+        /* Dati di base. "ref" è il momento da cui guardare indietro: il piano
+           usa l'inizio della settimana, così resta lo stesso per tutta la
+           settimana; analisi e domande usano adesso. */
+        function coachData(ref) {
+            ref = ref || Date.now();
+            const hist = loadHistory().filter(e => e && e.dateISO && isFinite(e.km))
+                .map(e => Object.assign({}, e, { t: new Date(e.dateISO).getTime() }))
+                .filter(e => e.t <= ref).sort((a, b) => a.t - b.t);
+            const win = (from, to) => hist.filter(e => e.t >= ref - from * DAY_MS && e.t < ref - to * DAY_MS);
+            const last28 = win(28, 0), prev28 = win(56, 28);
+            const sum = (arr, k) => arr.reduce((x, e) => x + (+e[k] || 0), 0);
+            const speedOf = arr => { const sec = sum(arr, 'durationSec'); return sec > 0 ? sum(arr, 'km') / (sec / 3600) : 0; };
+            const speeds = hist.slice(-10).map(e => e.avgSpeed).filter(v => v >= 2 && v <= 25).sort((a, b) => a - b);
+            const typical = speeds.length ? speeds[Math.floor(speeds.length / 2)] : 6;
+            const todayKey = new Date().toISOString().slice(0, 10);
+            const injury = loadInjuries().find(i => i.start <= todayKey && (!i.end || i.end >= todayKey)) || null;
+            const rated = hist.filter(e => e.feeling > 0);
+            const feel = rated.length >= 3 ? avgOf(rated.slice(-5).map(e => e.feeling)) : null;
+            const feelPrev = rated.length >= 8 ? avgOf(rated.slice(-10, -5).map(e => e.feeling)) : null;
+            return { ref, hist, last28, prev28, sum, speedOf, typical, injury, feel, feelPrev };
+        }
+
+        /* Pendenza della velocità media sulle ultime 10 sessioni, in km/h al mese. */
+        function speedTrend(hist) {
+            const pts = hist.filter(e => e.avgSpeed >= 2 && e.avgSpeed <= 25).slice(-10);
+            if (pts.length < 4) return null;
+            const x = pts.map(e => (e.t - pts[0].t) / (30 * DAY_MS)), y = pts.map(e => e.avgSpeed);
+            const mx = avgOf(x), my = avgOf(y);
+            const den = x.reduce((a, v) => a + (v - mx) ** 2, 0);
+            if (den < 0.05) return null;
+            return x.reduce((a, v, i) => a + (v - mx) * (y[i] - my), 0) / den;
+        }
+
+        /* Un obiettivo a confronto con il ritmo delle ultime 4 settimane. */
+        function goalStatus(g, d) {
+            const p = computeGoalProgress(g, d.hist);
+            if (g.type === 'time_distance') {
+                if (p.achieved) return { pill: ['up', 'Raggiunto'], text: `Raggiunto con ${p.best.km.toFixed(2).replace('.', ',')} km a ${kmFmt(p.best.avgSpeed)} km/h di media.` };
+                if (!p.best) return { pill: ['', 'Da provare'], text: `Serve una sessione di almeno ${kmFmt(g.targetDistanceKm * 0.95)} km a ${kmFmt(p.requiredSpeed)} km/h di media.` };
+                const miss = p.requiredSpeed - p.best.avgSpeed, tr = speedTrend(d.hist);
+                const eta = tr && tr > 0.05 ? ` Con l'andamento attuale (+${tr.toFixed(2).replace('.', ',')} km/h al mese) ci arrivi in circa ${Math.max(1, Math.round(miss / tr * 4.35))} settimane.`
+                    : ' La velocità media è ferma: una seduta di qualità a settimana aiuta.';
+                return { pill: ['warn', `mancano ${kmFmt(miss)} km/h`], text: `Il tuo migliore su questa distanza è ${kmFmt(p.best.avgSpeed)} km/h, ne servono ${kmFmt(p.requiredSpeed)}.` + eta };
+            }
+            const now = new Date();
+            const end = g.periodType === 'week' ? new Date(getWeekStart(now).getTime() + 7 * DAY_MS)
+                : g.periodType === 'month' ? new Date(now.getFullYear(), now.getMonth() + 1, 1) : new Date(now.getFullYear() + 1, 0, 1);
+            const daysLeft = Math.max(0, (end - now) / DAY_MS);
+            const vol = g.type === 'volume', unit = vol ? 'km' : 'allenamenti';
+            const fmt = v => vol ? kmFmt(v) : String(Math.round(v));
+            if (p.current >= p.target) return { pill: ['up', 'Raggiunto'], text: `${fmt(p.current)} ${unit} su ${p.target}: obiettivo raggiunto.` };
+            const rate = (vol ? d.sum(d.last28, 'km') : d.last28.length) / 28;
+            const proj = p.current + rate * daysLeft;
+            const when = { week: 'a fine settimana', month: 'a fine mese', year: 'a fine anno' }[g.periodType];
+            const ok = proj >= p.target;
+            return { pill: ok ? ['up', 'In linea'] : ['warn', 'Indietro'],
+                text: `${fmt(p.current)} ${unit} su ${p.target}. Al ritmo delle ultime 4 settimane ${when} arrivi a circa ${fmt(proj)}.` + (ok ? '' : ` Ne mancano ${fmt(p.target - p.current)}.`) };
+        }
+
+        /* ── PIANO DELLA SETTIMANA ──
+           Regole: carico +10% al massimo sulla media delle 4 settimane prima;
+           obiettivo di volume o di frequenza come riferimento; settimana di
+           scarico se i voti sono bassi; solo uscite brevi e leggere con una
+           pausa o un infortunio in corso; si riparte piano dopo uno stop. */
+        const PLAN_DAYS = { 2: [1, 5], 3: [0, 2, 5], 4: [0, 2, 4, 6], 5: [0, 1, 3, 4, 6] };
+        const PLAN_TYPES = { 2: ['facile', 'lunga'], 3: ['facile', 'qualita', 'lunga'], 4: ['facile', 'qualita', 'facile', 'lunga'], 5: ['facile', 'qualita', 'facile', 'qualita', 'lunga'] };
+        const TYPE_LABEL = { facile: 'Facile', qualita: 'Qualità', lunga: 'Lunga' };
+        let PLAN = [];
+
+        function planProgram(type, typical, seed) {
+            if (type === 'lunga') {
+                const target = typical * 0.85;
+                const andatura = target < 7 ? 'passeggiata' : target < 9 ? 'jogging' : 'corsa';
+                return { name: 'M1', manual: { andatura, terreno: 'pianura' }, speed: manualSpeedByAndatura[andatura], label: categoryLabels[manualMatrixCategory[andatura + '_pianura']] };
+            }
+            const all = programs.filter(p => !p.isManual).map(p => ({ p, a: programAvg(p), lvl: programLevel(p) }));
+            const want = type === 'facile' ? typical * 0.9 : typical * 1.05;
+            let cand = all.filter(x => type === 'facile' ? x.lvl <= 2 : x.lvl >= 3);
+            if (!cand.length) cand = all;
+            cand.sort((a, b) => Math.abs(a.a.v - want) - Math.abs(b.a.v - want));
+            const pick = cand.slice(0, 3)[seed % Math.min(3, cand.length)];
+            return { name: pick.p.name, speed: pick.a.v, label: categoryLabels[classifyProgram(pick.a.v, pick.a.i)] };
+        }
+
+        function buildPlan() {
+            const weekStart = getWeekStart(new Date());
+            const d = coachData(weekStart.getTime());
+            const notes = [];
+            const n28 = d.last28.length, avgWeekKm = d.sum(d.last28, 'km') / 4;
+            const goals = loadGoals();
+            const vg = goals.find(x => x.type === 'volume');
+            const fg = goals.find(x => x.type === 'frequency');
+            let sessions = n28 ? Math.round(n28 / 4) : 3;
+            if (fg) sessions = Math.max(sessions, Math.ceil(fg.periodType === 'week' ? fg.targetCount : fg.targetCount / 4.33));
+            sessions = Math.max(2, Math.min(5, sessions));
+            let mode = 'build', targetKm = null;
+
+            if (!n28) {
+                mode = 'start'; sessions = 3;
+                notes.push(d.hist.length ? 'Nelle ultime 4 settimane non ci sono allenamenti: si riparte con tre uscite tranquille.' : 'Ancora nessun allenamento registrato: si comincia con tre uscite tranquille.');
+            } else {
+                targetKm = avgWeekKm * 1.1;
+                if (vg) {
+                    const weekGoal = vg.targetKm * ({ week: 1, month: 7 / 30.44, year: 7 / 365.25 }[vg.periodType] || 1);
+                    if (weekGoal <= avgWeekKm * 1.1) { targetKm = Math.max(weekGoal, avgWeekKm); notes.push(`Il tuo obiettivo vale circa ${kmFmt(weekGoal)} km a settimana: è alla tua portata.`); }
+                    else notes.push(`Il tuo obiettivo vale circa ${kmFmt(weekGoal)} km a settimana: ci arrivi aggiungendo al massimo il 10% ogni settimana.`);
+                } else notes.push(`Circa il 10% in più della media delle ultime 4 settimane (${kmFmt(avgWeekKm)} km).`);
+            }
+            if (n28 && d.feel !== null && d.feel <= 2.2) {
+                mode = 'easy'; targetKm = avgWeekKm * 0.8;
+                notes.unshift(`Il voto medio delle ultime sessioni è ${d.feel.toFixed(1).replace('.', ',')} su 5: settimana di scarico, senza sedute impegnative.`);
+            }
+            if (d.injury) {
+                mode = 'recover'; sessions = Math.min(sessions, 3); targetKm = n28 ? avgWeekKm * 0.6 : null;
+                notes.unshift(`Pausa in corso (“${d.injury.note}”): solo uscite brevi e leggere. Quando stai meglio, chiudila in Infortuni e pause.`);
+            }
+
+            let types = PLAN_TYPES[sessions].slice();
+            if (mode !== 'build') types = types.map(t => t === 'qualita' ? 'facile' : t);
+            if (mode === 'start' || mode === 'recover') types = types.map(() => 'facile');
+            const w = { facile: 1, qualita: 0.8, lunga: 1.6 };
+            const wSum = types.reduce((a, t) => a + w[t], 0);
+            const weekNo = Math.floor(weekStart.getTime() / (7 * DAY_MS));
+            const items = types.map((type, i) => {
+                const prog = planProgram(type, d.typical, weekNo + i);
+                // i km della seduta divisi per la velocità del SUO programma
+                let min = mode === 'start' ? [20, 25, 30][i] : targetKm ? targetKm * w[type] / wSum / prog.speed * 60 : 20;
+                if (mode === 'recover') min = Math.min(min, 25);
+                min = Math.max(15, Math.min(90, Math.ceil(min / 5) * 5));
+                return Object.assign({ day: PLAN_DAYS[sessions][i], type, minutes: min, km: min / 60 * prog.speed }, prog);
+            });
+            const totKm = items.reduce((a, x) => a + x.km, 0);
+            return { items, notes, mode, totKm, weekStart };
+        }
+
+        function renderPlan() {
+            const mount = document.getElementById('coach-plan'); if (!mount) return;
+            const plan = buildPlan(); PLAN = plan.items;
+            const hist = loadHistory();
+            const todayIdx = (new Date().getDay() + 6) % 7;
+            const title = { build: 'Settimana di crescita', easy: 'Settimana di scarico', recover: 'Settimana leggera', start: 'Settimana di ripartenza' }[plan.mode];
+            const rows = [];
+            for (let dIdx = 0; dIdx < 7; dIdx++) {
+                const date = new Date(plan.weekStart); date.setDate(date.getDate() + dIdx);
+                const next = new Date(date); next.setDate(date.getDate() + 1);
+                const done = hist.filter(e => { const t = new Date(e.dateISO); return t >= date && t < next; });
+                const it = PLAN.findIndex(x => x.day === dIdx);
+                const dn = `<div class="dn">${date.toLocaleDateString('it-IT', { weekday: 'short' }).replace('.', '')}<b>${date.getDate()}</b></div>`;
+                const cls = 'pday' + (dIdx === todayIdx ? ' today' : '') + (it < 0 ? ' rest' : '');
+                const mark = done.length ? `<span class="mark">Fatto · ${kmFmt(done.reduce((a, e) => a + e.km, 0))} km</span>` : '';
+                if (it < 0) { rows.push(`<div class="${cls}">${dn}<div class="grow"><div class="v">Riposo</div></div>${mark}</div>`); continue; }
+                const x = PLAN[it];
+                const action = done.length ? mark : dIdx < todayIdx ? '<span class="sub">Saltata</span>'
+                    : `<button class="btn btn-soft btn-sm" type="button" onclick="usePlanItem(${it})">Prepara</button>`;
+                rows.push(`<div class="${cls}">${dn}<div class="grow"><div class="v">${TYPE_LABEL[x.type]} · ${x.name === 'M1' ? 'M1 manuale' : x.name}</div>` +
+                    `<div class="sub">${x.minutes} min · circa ${kmFmt(x.km)} km · ${escHtml(x.label || '')}</div></div>${action}</div>`);
+            }
+            mount.innerHTML = `<div class="box"><div class="row"><span class="v">${title}</span><span class="num">${PLAN.length} uscite · ${kmFmt(plan.totKm)} km</span></div>` +
+                plan.notes.map(n => `<p class="sub">${escHtml(n)}</p>`).join('') + '</div>' +
+                `<div>${rows.join('')}</div>` +
+                '<p class="sub">Facile: andatura comoda, si parla senza fiato corto. Qualità: programma più impegnativo. Lunga: andatura costante, la più lunga della settimana.</p>';
+        }
+
+        function usePlanItem(i) {
+            const x = PLAN[i]; if (!x) return;
+            if (sessionActive()) { toast("Prima finisci l'allenamento in corso"); return; }
+            if (x.manual) {
+                document.getElementById('manual-andatura').value = x.manual.andatura;
+                document.getElementById('manual-terreno').value = x.manual.terreno;
+            }
+            document.getElementById('program-select').value = x.name;
+            loadProgram();
+            document.getElementById('duration-input').value = x.minutes;
+            calculateSegments();
+            setTrainMode('program');
+            go('train');
+            toast(`Pronto: ${x.name === 'M1' ? 'M1 manuale' : x.name}, ${x.minutes} min. Premi Avvia.`);
+        }
+
+        /* ── ANALISI ── */
+        function trendPill(ratio) {
+            if (ratio === null) return ['', 'Nuovo'];
+            return ratio > 0.1 ? ['up', 'In crescita'] : ratio < -0.1 ? ['down', 'In calo'] : ['', 'Stabile'];
+        }
+        function renderAnalysis() {
+            const mount = document.getElementById('coach-analysis'); if (!mount) return;
+            const d = coachData();
+            if (!d.hist.length) { mount.innerHTML = '<p class="sub">L\'analisi compare dopo i primi allenamenti.</p>'; return; }
+            const cards = [];
+            const card = (title, pill, text) => cards.push(`<div class="box"><div class="row"><span class="v">${title}</span>${pill ? `<span class="pill ${pill[0]}">${pill[1]}</span>` : ''}</div><p class="sub">${text}</p></div>`);
+            const km = d.sum(d.last28, 'km'), kmPrev = d.sum(d.prev28, 'km');
+            card('Chilometri', km || kmPrev ? trendPill(kmPrev > 0 ? (km - kmPrev) / kmPrev : km > 0 ? null : -1) : null,
+                `${kmFmt(km)} km nelle ultime 4 settimane, ${kmFmt(kmPrev)} nelle 4 prima.`);
+            let active = 0;
+            for (let i = 1; i <= 4; i++) { const ws = getWeekStart(new Date()).getTime() - i * 7 * DAY_MS; if (d.hist.some(e => e.t >= ws && e.t < ws + 7 * DAY_MS)) active++; }
+            card('Costanza', active >= 4 ? ['up', 'Costante'] : active >= 2 ? ['warn', 'A tratti'] : ['down', 'Discontinua'],
+                `${d.last28.length} allenamenti in 4 settimane, ${(d.last28.length / 4).toFixed(1).replace('.', ',')} a settimana. Ti sei allenato in ${active} delle ultime 4 settimane complete.`);
+            const tr = speedTrend(d.hist), sp = d.speedOf(d.last28);
+            card('Velocità', tr === null ? null : tr > 0.15 ? ['up', 'In crescita'] : tr < -0.15 ? ['down', 'In calo'] : ['', 'Stabile'],
+                (sp ? `${kmFmt(sp)} km/h di media nelle ultime 4 settimane. ` : '') +
+                (tr === null ? 'Servono almeno 4 sessioni per vedere un andamento.' : `Sulle ultime sessioni ${tr >= 0 ? '+' : '−'}${Math.abs(tr).toFixed(2).replace('.', ',')} km/h al mese. Dipende anche dai programmi scelti.`));
+            if (d.feel === null) card('Sensazioni', null, 'Dai un voto alle sessioni (tocca una sessione in Progressi) per vedere come ti senti nel tempo.');
+            else card('Sensazioni', d.feel <= 2.2 ? ['down', 'Stanchezza'] : d.feelPrev !== null && d.feel < d.feelPrev - 0.5 ? ['warn', 'In calo'] : ['up', 'Buone'],
+                `Voto medio delle ultime 5 sessioni ${d.feel.toFixed(1).replace('.', ',')} su 5` + (d.feelPrev !== null ? `, prima era ${d.feelPrev.toFixed(1).replace('.', ',')}.` : '.') +
+                (d.feel <= 2.2 ? ' Il piano di questa settimana è più leggero.' : ''));
+            loadGoals().forEach(g => { const st = goalStatus(g, d); card(escHtml(g.description), st.pill, st.text); });
+            if (d.injury) card('Pausa in corso', ['warn', 'Attiva'], `“${escHtml(d.injury.note)}”, dal ${d.injury.start}. Il piano resta leggero finché non la chiudi.`);
+            mount.innerHTML = cards.join('');
+        }
+
+        /* ── DOMANDE ── */
+        let COACH_Q = null;
+        function coachAnswer(q) {
+            COACH_Q = q;
+            document.querySelectorAll('#coach-questions .item').forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute('data-q') === q)));
+            const d = coachData(), out = document.getElementById('coach-answer');
+            const say = t => { out.innerHTML = `<div class="ai-card">${escHtml(t)}</div>`; };
+            if (!d.hist.length) return say('Ancora nessun allenamento registrato: le risposte arrivano dopo le prime sessioni.');
+            const now = new Date();
+            if (q === 'year') {
+                const y0 = new Date(now.getFullYear(), 0, 1).getTime();
+                const kmYear = d.sum(d.hist.filter(e => e.t >= y0), 'km');
+                const rate = d.sum(d.last28, 'km') / 28;
+                const left = (new Date(now.getFullYear() + 1, 0, 1) - now) / DAY_MS;
+                return say(`Quest'anno finora ${kmFmt(kmYear)} km. Al ritmo delle ultime 4 settimane (${kmFmt(rate * 7)} km a settimana) arrivi a circa ${kmFmt(kmYear + rate * left)} km il 31 dicembre.`);
+            }
+            if (q === 'improving') {
+                const km = d.sum(d.last28, 'km'), kmPrev = d.sum(d.prev28, 'km'), tr = speedTrend(d.hist);
+                const parts = [];
+                parts.push(kmPrev > 0 ? `Chilometri: ${kmFmt(km)} nelle ultime 4 settimane contro ${kmFmt(kmPrev)} nelle 4 prima (${km >= kmPrev ? '+' : '−'}${Math.round(Math.abs(km - kmPrev) / kmPrev * 100)}%).` : `Chilometri: ${kmFmt(km)} nelle ultime 4 settimane.`);
+                parts.push(tr === null ? 'Velocità: servono almeno 4 sessioni per un andamento.' : `Velocità: ${tr >= 0 ? '+' : '−'}${Math.abs(tr).toFixed(2).replace('.', ',')} km/h al mese.`);
+                if (d.feel !== null) parts.push(`Sensazioni: ${d.feel.toFixed(1).replace('.', ',')} stelle in media.`);
+                const up = (kmPrev > 0 && km > kmPrev * 1.05 ? 1 : 0) + (tr !== null && tr > 0.1 ? 1 : 0);
+                const down = (kmPrev > 0 && km < kmPrev * 0.9 ? 1 : 0) + (tr !== null && tr < -0.1 ? 1 : 0);
+                return say((up > down ? 'Sì. ' : down > up ? 'Al momento no. ' : 'Sei stabile. ') + parts.join(' '));
+            }
+            if (q === 'goals') {
+                const goals = loadGoals();
+                if (!goals.length) return say('Non hai obiettivi. Aggiungine uno in Progressi, Obiettivi, Nuovo.');
+                return say(goals.map(g => { const t = goalStatus(g, d).text; return `${g.description}: ${t.charAt(0).toLowerCase() + t.slice(1)}`; }).join(' '));
+            }
+            if (q === 'best') {
+                const byWeek = {};
+                d.hist.forEach(e => { const k = getWeekStart(new Date(e.t)).getTime(); byWeek[k] = byWeek[k] || { km: 0, n: 0 }; byWeek[k].km += e.km; byWeek[k].n++; });
+                const best = Object.entries(byWeek).sort((a, b) => b[1].km - a[1].km)[0];
+                const when = new Date(+best[0]).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+                const top = d.hist.slice().sort((a, b) => b.km - a.km)[0];
+                return say(`La settimana migliore è quella del ${when}: ${kmFmt(best[1].km)} km in ${best[1].n} ${best[1].n === 1 ? 'allenamento' : 'allenamenti'}. La sessione più lunga resta ${top.program} del ${new Date(top.t).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}, ${kmFmt(top.km)} km.`);
+            }
+            if (q === 'pace') {
+                const v = d.typical, pace = 60 / v, m = Math.floor(pace), sec = Math.round((pace - m) * 60);
+                return say(`Di solito tieni ${kmFmt(v)} km/h, cioè ${m}:${String(sec === 60 ? 0 : sec).padStart(2, '0')} al chilometro. È il valore centrale delle ultime 10 sessioni, quindi una sessione insolita non lo sposta.`);
+            }
+            if (q === 'rest') {
+                const days = Math.floor((now - d.hist[d.hist.length - 1].t) / DAY_MS);
+                const recent = d.hist.filter(e => e.t >= now - 90 * DAY_MS);
+                let longest = 0;
+                for (let i = 1; i < recent.length; i++) longest = Math.max(longest, Math.floor((recent[i].t - recent[i - 1].t) / DAY_MS));
+                const dayKeys = new Set(d.last28.map(e => new Date(e.t).toDateString()));
+                return say(`L'ultimo allenamento è di ${days === 0 ? 'oggi' : days === 1 ? 'ieri' : days + ' giorni fa'}. Nelle ultime 4 settimane ti sei allenato in ${dayKeys.size} giorni su 28` +
+                    (longest ? `; la pausa più lunga degli ultimi 3 mesi è stata di ${longest} giorni.` : '.') + ' Uno o due giorni di riposo tra le sedute impegnative bastano.');
+            }
+        }
+
+        function renderCoach() {
+            renderPlan();
+            renderAnalysis();
+            if (COACH_Q) coachAnswer(COACH_Q);
+        }
+
 
         function initUI() {
             try { videoPref = localStorage.getItem(VIDEO_KEY) === '1'; } catch (e) {}
@@ -4278,7 +3907,7 @@ async function refineElevation(id, silent) {
 
 /* ═══════════════════════════════════════════════════════════════
    DISEGNO — tutto canvas nativo, nessuna libreria: l'app resta un
-   file unico e funziona anche con rete assente (tranne AI/Drive).
+   file unico e funziona anche senza rete (tranne le mappe Google).
    ═══════════════════════════════════════════════════════════════ */
 function fitCanvas(cv) {
     const r = cv.getBoundingClientRect();
@@ -4714,11 +4343,6 @@ function startReplay(id) {
     PREFLY = { r, sectS: pp.sectS, wuMin: pp.wuMin, wuSpd: pp.wuSpd, rq: requalifyRoute(r, pp.sectS) };
     document.getElementById('prefly-overlay').style.display = 'block';
     preflyRender();
-    if (getAiKey() && btActive()) {
-        const rq = PREFLY.rq;
-        geminiCallSimple('In UNA sola frase italiana (max 30 parole) spiega a un utente questo adattamento del suo percorso al tapis: ' + rq.clampedPct + '% del percorso fuori range pendenza ' + rq.iMin + '\u2013' + rq.iMax + '%, compensazione di velocit\u00e0 a pari sforzo, fattore equit\u00e0 ' + rq.eqAvg.toFixed(2) + ', comandi mediati per settori di ' + rq.sectS + ' secondi.')
-            .then(t => { const el = document.getElementById('pf-ai'); if (el && PREFLY) el.textContent = '\ud83e\udd16 ' + t.trim(); }).catch(() => {});
-    }
 }
 function preflyPrefs() {
     const p = loadJ(PREFLY_KEY, {}) || {};
@@ -5453,7 +5077,7 @@ function showChallengeResult(sess) {
     if (recEl) recEl.textContent = (bestOther === null || sess.dur < bestOther)
         ? '\ud83c\udfc6 Nuovo miglior tempo su questo percorso!'
         : 'Miglior tempo personale: ' + fmtTime(bestOther) + ' (' + (sess.dur - bestOther) + ' s da recuperare)';
-    document.getElementById('res-ai').innerHTML = ''; document.getElementById('res-ai-status').textContent = '';
+    document.getElementById('res-ai').innerHTML = challengeNotes(sess);
     document.getElementById('result-overlay').style.display = 'block';
     requestAnimationFrame(() => {
         drawTwoLines(document.getElementById('res-chart'),
@@ -5468,19 +5092,31 @@ function resampleTo(samples, xs) {  // porta i campioni reali sulle stesse ascis
         return Math.abs(best[0]-x) < 400 ? best[1] : 0;
     });
 }
-async function aiChallenge() {
-    if (!RES_SESS || !RES_SESS.res) return;
-    const st = document.getElementById('res-ai-status');
-    st.textContent = 'Analizzo il risultato…';
-    const res = RES_SESS.res;
-    const gap = res.tTgt - RES_SESS.dur;
-    try {
-        const t = await geminiCallSimple('Sei un allenatore. Analizza in italiano (max 160 parole, testo semplice) questa sfida indoor su tapis: percorso "' + RES_SESS.name + '", ' + RES_SESS.km + ' km, tempo utente ' + fmtTime(RES_SESS.dur) + ' vs riferimento adattato ' + fmtTime(res.tTgt) + ' (gap ' + (gap>=0?'+':'') + gap + ' s), velocità media reale ' + avgArr(res.samples.map(s=>s[1])).toFixed(1) + ' vs target ' + avgArr(res.tgt.map(s=>s[1])).toFixed(1) + ' km/h, fattore equità applicato ' + res.eqAvg + ', ' + res.clampedPct + '% del percorso con pendenza ritagliata dal tapis. Considera i parametri fisici e lo stato di forma dell\'utente qui sotto: dove ha perso/guadagnato, cosa dice del suo stato di forma, un consiglio per la prossima sfida.\n\n' + buildAiContextSummary());
-        document.getElementById('res-ai').innerHTML = '<div class="ai-card">' + esc(t) + '</div>';
-        st.textContent = '';
-    } catch (e) { st.textContent = '⚠️ ' + e.message; }
+/* ── commento al risultato: confronta la velocità reale con l'obiettivo
+   nei tre terzi del percorso e suggerisce cosa cambiare ── */
+function challengeNotes(sess) {
+    const res = sess.res || {}, sm = res.samples || [], tg = res.tgt || [];
+    if (sm.length < 3 || tg.length < 2) return '';
+    const total = sm[sm.length - 1][0] || 1;
+    const thirds = [0, 1, 2].map(k => {
+        const a = total * k / 3, b = total * (k + 1) / 3 + (k === 2 ? 1 : 0);
+        const real = sm.filter(x => x[0] >= a && x[0] < b).map(x => x[1]);
+        const tgt = tg.filter(x => x[0] >= a && x[0] < b).map(x => x[1]);
+        return real.length && tgt.length ? avgArr(real) - avgArr(tgt) : null;
+    });
+    const names = ['Nel primo terzo', 'Nel secondo terzo', "Nell'ultimo terzo"];
+    const lines = thirds.map((d, i) => d === null ? null : names[i] + ' eri ' +
+        (Math.abs(d) < 0.15 ? "in linea con l'obiettivo." : Math.abs(d).toFixed(1).replace('.', ',') + ' km/h ' + (d > 0 ? 'sopra' : 'sotto') + " l'obiettivo.")).filter(Boolean);
+    const gap = (res.tTgt || 0) - sess.dur;
+    let tip;
+    if (thirds[0] !== null && thirds[2] !== null && thirds[2] < thirds[0] - 0.4) tip = "Hai calato nel finale: la prossima volta parti un po' più piano e tieni energie per l'ultimo terzo.";
+    else if (thirds[0] !== null && thirds[2] !== null && thirds[0] < thirds[2] - 0.4) tip = 'Hai chiuso più forte di come sei partito: puoi permetterti una partenza più decisa.';
+    else if (gap >= 0) tip = "Andatura regolare e obiettivo battuto: la prossima volta prova ad alzare la velocità di 0,5 km/h con i pulsanti.";
+    else tip = "Andatura regolare ma sotto l'obiettivo: riprova con settori da 60 secondi, i cambi sono più morbidi.";
+    let hr = '';
+    if (res.hrAvg) hr = ' Frequenza cardiaca media ' + res.hrAvg + ' bpm, massima ' + (res.hrMax || res.hrAvg) + ', zona ' + hrZone(res.hrAvg) + ' in media.';
+    return '<div class="ai-card">' + esc(lines.join(' ') + hr + ' ' + tip) + '</div>';
 }
-
 
 
 /* ═══════════════════════════════════════════════════════════════
@@ -5854,24 +5490,7 @@ function loadMachineIntoForm() {
     const st = document.getElementById('m-status');
     if (st && m.model) st.textContent = 'Profilo attivo: ' + m.model + (m.notes ? ' — ' + m.notes : '');
 }
-async function aiMachineProfile() {
-    const model = document.getElementById('m-model').value.trim();
-    if (!model) return alert('Scrivi prima marca e modello del tapis (es. "Technogym MyRun", "Horizon 7.0 AT").');
-    const st = document.getElementById('m-status');
-    st.textContent = '🤖 Chiedo all\'AI i parametri di "' + model + '"…';
-    try {
-        const t = await geminiCallSimple('Sei un database tecnico di tapis roulant. Per il modello "' + model + '" restituisci SOLO un oggetto JSON (nessun testo attorno, nessun markdown) con questi campi: {"maxSpeedKmh":num,"minSpeedKmh":num,"maxInclinePct":num,"inclineStepPct":num,"speedStepKmh":num,"ftms":bool,"notes":"max 20 parole in italiano su protocollo e particolarità (es. serve avviare il nastro prima dei comandi)"}. Se non conosci il modello con certezza usa valori tipici della fascia e scrivilo nelle notes.');
-        const m = JSON.parse(t.replace(/```json|```/g, '').trim());
-        const prof = { model, maxSpeedKmh: +m.maxSpeedKmh || null, minSpeedKmh: +m.minSpeedKmh || 1,
-                       maxInclinePct: +m.maxInclinePct || null, inclineStepPct: +m.inclineStepPct || 1.0,
-                       speedStepKmh: +m.speedStepKmh || 0.1, notes: String(m.notes || '').slice(0, 160), source: 'ai' };
-        saveJ(K.machine, prof); loadMachineIntoForm();
-        if (BT) btComputeLimits();
-        st.textContent = '✅ Parametri AI applicati per "' + model + '": vel ' + prof.minSpeedKmh + '–' + prof.maxSpeedKmh +
-            ' km/h, incl max ' + prof.maxInclinePct + '% (passo ' + prof.inclineStepPct + '%).' + (prof.notes ? ' Note: ' + prof.notes : '') +
-            ' Verranno sempre incrociati con i limiti letti via Bluetooth.';
-    } catch (e) { st.textContent = '⚠️ ' + e.message + ' — puoi inserire i parametri a mano qui sotto.'; }
-}
+
 
 
 /* ── STATO DI FORMA (SFS 0–100) — vedi il dettaglio nella card ── */
@@ -5932,21 +5551,22 @@ function renderSFS() {
         '<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-weight:700"><span>' + k + '</span><span class="mono">' + v[0] + '/' + v[1] + '</span></div>' +
         '<div class="goal-bar" style="margin-top:3px"><div style="width:' + Math.round(v[0] / v[1] * 100) + '%;background:var(--ok)"></div></div></div>').join('');
     el.innerHTML = '<div style="display:flex;align-items:center;gap:14px"><div class="sfs-score">' + s.total + '</div>' +
-        '<div class="hint">SFS su ' + s.n + ' allenamenti di corsa · velocità piano-equivalente ' + s.vW + ' km/h · ' + s.km28 + ' km negli ultimi 28 gg · massa magra ' + s.MM + '%</div></div>' + bars;
+        '<div class="hint">SFS su ' + s.n + ' allenamenti di corsa · velocità piano-equivalente ' + s.vW + ' km/h · ' + s.km28 + ' km negli ultimi 28 gg · massa magra ' + s.MM + '%</div></div>' + bars + fitnessNotes(s);
 }
-
-async function aiFitness() {
-    const st = document.getElementById('sfs-ai-status'), out = document.getElementById('sfs-ai');
-    if (!getAiKey()) { st.textContent = '⚠️ Inserisci prima la chiave Gemini in Io → Connessioni.'; return; }
-    const f = computeSFS();
-    if (!f.ready) { st.textContent = 'Servono almeno ' + f.need + ' allenamenti di corsa per un\'analisi sensata.'; return; }
-    st.textContent = 'Analizzo lo stato di forma…'; out.innerHTML = '';
-    try {
-        const t = await geminiCallSimple('Sei un allenatore di corsa. Commenta in italiano (max 140 parole, testo semplice, niente elenchi lunghi) questo stato di forma: SFS ' + f.total + '/100, componenti ' +
-            Object.entries(f.parts).map(([k, v]) => k + ' ' + v[0] + '/' + v[1]).join(', ') + ', velocità piano-equivalente ' + f.vW + ' km/h, ' + f.km28 + ' km negli ultimi 28 giorni, massa magra ' + f.MM + '%. Indica il punto più debole, uno di forza e un consiglio concreto per la prossima settimana.\n\n' + buildAiContextSummary());
-        out.innerHTML = '<div class="ai-card accent">' + esc(t) + '</div>';
-        st.textContent = '';
-    } catch (e) { st.textContent = '⚠️ ' + e.message; }
+/* commento al punteggio: il punto più debole e cosa fare */
+function fitnessNotes(s) {
+    const tips = {
+        'Capacità': 'una seduta di qualità a settimana, con un programma di livello 3 o 4, alza la velocità che riesci a tenere.',
+        'Volume': 'aggiungi chilometri con calma, non più del 10% in più a settimana.',
+        'Costanza': 'meglio tre uscite brevi che una sola lunga: punta ad allenarti in almeno tre giorni diversi.',
+        'Progresso': 'la velocità è ferma: alterna tre settimane di carico a una più leggera.',
+        'Corpo': "la composizione corporea migliora con volume costante a bassa intensità e con l'alimentazione, più che con le sedute dure."
+    };
+    const ent = Object.entries(s.parts).map(([k, v]) => [k, v[0] / v[1]]).sort((a, b) => a[1] - b[1]);
+    const weak = ent[0], strong = ent[ent.length - 1];
+    const level = s.total >= 75 ? 'ottimo' : s.total >= 55 ? 'buono' : s.total >= 35 ? 'discreto' : 'da costruire';
+    return '<div class="ai-card" style="margin-top:8px">Livello ' + level + '. Il punto più forte è ' + strong[0].toLowerCase() + ' (' + Math.round(strong[1] * 100) + '%), il più debole ' +
+        weak[0].toLowerCase() + ' (' + Math.round(weak[1] * 100) + '%): ' + tips[weak[0]] + '</div>';
 }
 
 function openIndoorResult(id) {
@@ -5964,29 +5584,7 @@ function renderIndoorList() {
         </div>`).join('') : '<p class="sub">Qui compaiono i replay e le sfide fatte sul tapis.</p>';
 }
 function simRenderAll() { renderRouteList(); renderIndoorList(); renderSFS(); }
-/* ── COACH MIGLIORATO: il contesto AI di Tappy viene arricchito con
-   percorsi registrati, sfide indoor e Simmy Fitness Score ── */
-function simExtraContext() {
-    let s = '';
-    try {
-        const routes = loadRoutes().slice(0, 10);
-        if (routes.length) {
-            s += '\nPercorsi reali registrati col tracker (ultimi ' + routes.length + '):\n';
-            routes.forEach(r => { s += `- ${r.name}: ${r.st.km} km, ${fmtTime(r.dur)}, D+ ${r.st.dplus} m, vel media ${r.st.vavg} km/h, superficie ${surfaceName(r.st.rgAvg)}` + (r.st.cadAvg ? `, cadenza ${r.st.cadAvg} spm, falcata ${r.st.stride} m` : '') + '\n'; });
-        }
-        const ind = loadIndoor().slice(0, 8);
-        if (ind.length) {
-            s += 'Sfide/replay indoor sul tapis:\n';
-            ind.forEach(i => { s += `- ${i.name}: ${i.km} km in ${fmtTime(i.dur)}` + (i.res ? ` (sfida: riferimento ${fmtTime(i.res.tTgt)}, gap ${i.res.tTgt - i.dur >= 0 ? '+' : ''}${i.res.tTgt - i.dur}s, equità ${i.res.eqAvg})` : '') + '\n'; });
-        }
-        const f = computeSFS();
-        if (f.ready) s += 'Simmy Fitness Score corsa: ' + f.total + '/100 (' + Object.entries(f.parts).map(([k,v]) => k + ' ' + v[0] + '/' + v[1]).join(', ') + '), v piano-equivalente ' + f.vW + ' km/h, ' + f.km28 + ' km/28gg.\n';
-    } catch (e) {}
-    return s;
-}
-const _tappyCtx = buildAiContextSummary;
-buildAiContextSummary = function () { return _tappyCtx() + simExtraContext(); };
-/* backup Drive di Tappy esteso ai nuovi dati */
+/* il backup include anche percorsi, sfide e profilo del tapis */
 const _tappyCollect = collectAllData;
 collectAllData = function () {
     const d = _tappyCollect();

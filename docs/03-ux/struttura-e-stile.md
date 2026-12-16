@@ -13,8 +13,8 @@ Tre sezioni nella barra in basso (a sinistra su schermi larghi), al massimo due 
 | Sezione | Cosa contiene | Pagine che apre |
 |---|---|---|
 | Allenati | I tre modi di partire: Programma, Percorso, Libero | Dettagli del percorso, Registra all'aperto |
-| Progressi | Numeri del periodo, grafico, obiettivi, record, sessioni | Coach AI (piano, analisi, domande, stato di forma, infortuni e pause) |
-| Profilo | Sei righe | Dati personali, Dispositivi, Aspetto, Collegamenti, Backup, Guida |
+| Progressi | Numeri del periodo, grafico, obiettivi, record, sessioni | Coach (piano della settimana, analisi, domande, stato di forma, infortuni e pause) |
+| Profilo | Sei righe | Dati personali, Dispositivi, Aspetto, Google Maps, Backup, Guida |
 
 Sopra tutto, a schermo intero: **In corsa** (programma e corsa libera), **Replay** (percorso), **Prima di partire**, **Risultato**.
 
@@ -24,6 +24,16 @@ Sopra tutto, a schermo intero: **In corsa** (programma e corsa libera), **Replay
 2. **Percorso**: Allenati, Percorso, tocca un percorso, Avvia. Riscaldamento e settori usano l'ultima scelta fatta; "Modifica" li cambia.
 3. **Libero**: con il tapis collegato non si tocca niente, parte e si salva col nastro. Un programma già avviato ha la precedenza.
 4. **Rivedere una sessione**: Progressi, tocca la sessione: numeri, voto, condivisione, eliminazione (con "Annulla").
+5. **Seguire il piano**: Progressi, Coach, Prepara sulla seduta del giorno: programma e durata sono pronti in Allenati, basta Avvia.
+
+## Coach
+
+Nessun servizio esterno: tutto è calcolato sul telefono, e gli stessi dati danno sempre lo stesso risultato.
+
+- **Piano della settimana**: uscite a settimana dalla media delle ultime 4 settimane (2-5, o l'obiettivo di frequenza); chilometri al massimo +10% sulla media; settimana di scarico (-20%, niente qualità) se il voto medio delle ultime 5 sessioni è sotto 2,2; solo uscite facili e brevi con una pausa o un infortunio in corso. Il piano si calcola dai dati fino a lunedì, così resta lo stesso tutta la settimana.
+- **Analisi**: chilometri e costanza a confronto con le 4 settimane prima, andamento della velocità sulle ultime 10 sessioni, voti, stato di ogni obiettivo al ritmo attuale.
+- **Domande**: sei domande pronte con risposte calcolate (proiezione dei km a fine anno, miglioramento, obiettivi, settimana migliore, passo abituale, riposo).
+- **Risultato di una sfida** e **stato di forma**: commento costruito da regole (andatura nei tre terzi del percorso, componente più debole del punteggio).
 
 ## Regole di stile
 
