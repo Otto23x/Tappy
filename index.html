@@ -16,6 +16,8 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="icon" type="image/png" href="icons/favicon.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
     <script>
     /* Pulizia difensiva: elimina qualunque service worker/cache registrati in
@@ -33,16 +35,15 @@
        nessun file esterno da mantenere. */
     (function(){
       try{
-        const ICON192="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAACOklEQVR4nO3UIUoGYRRGYUfchKCDO7CYJllch/1vdjHL7MHsLkwGk0sQLIK7cA3O+eFj4Hn6hTcc7jQv6wlsdTp6APsmIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASM5GD9jicPHxcPk+esXxPX3dvf5ej17xPz4QiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiGSal3X0hsEer97uzz+33b783Dx/3x5zzd74QCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiCSaV7W0RvYMR+IREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZH8AbX/ECbsgNa4AAAAAElFTkSuQmCC";
-        const ICON512="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtAAAHcElEQVR4nO3XoUlFARiGYY84ghhvEQcQTCcJVqsLGUROcQKTK1icw2ITiziGG8gtlx95n2eCr718y27djgDoOZ4eAMAMAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIg6mR7AYT2cv92dvU+v4L96/r56/LqeXsGheAAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABAlAABRAgAQJQAAUQIAECUAAFECABC17NZtegPs6/b04+nidXrFX+4/b15+LqdXwF48AIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgCgBAIgSAIAoAQCIEgCAKAEAiBIAgKhlt27TGwAY4AEARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARP0CSs0SpkahuLMAAAAASUVORK5CYII=";
+        const icon=f=>new URL("icons/"+f,location.href).href;
         const man={name:"Tappy",short_name:"Tappy",display:"standalone",
           start_url:location.href.split("#")[0],scope:location.href.replace(/[^/]*$/,""),
           background_color:"#0f1318",theme_color:"#0f1318",
           icons:[
-            {src:ICON192,sizes:"192x192",type:"image/png",purpose:"any"},
-            {src:ICON192,sizes:"192x192",type:"image/png",purpose:"maskable"},
-            {src:ICON512,sizes:"512x512",type:"image/png",purpose:"any"},
-            {src:ICON512,sizes:"512x512",type:"image/png",purpose:"maskable"}
+            {src:icon("icon-192.png"),sizes:"192x192",type:"image/png",purpose:"any"},
+            {src:icon("maskable-192.png"),sizes:"192x192",type:"image/png",purpose:"maskable"},
+            {src:icon("icon-512.png"),sizes:"512x512",type:"image/png",purpose:"any"},
+            {src:icon("maskable-512.png"),sizes:"512x512",type:"image/png",purpose:"maskable"}
           ]};
         const l=document.createElement("link");l.rel="manifest";
         l.href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify(man));
@@ -175,7 +176,8 @@ canvas, svg, img { max-width: 100%; }
     .tabs { top: 0; right: auto; bottom: 0; width: 232px; height: auto; grid-template-columns: 1fr; grid-auto-rows: min-content; align-content: start; gap: 4px; padding: 20px 12px; border-top: 0; border-right: 1px solid var(--line); }
     .tab { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 10px 12px; font-size: 14px; }
     .tab.active { background: var(--card); }
-    .brand { display: block; font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -.02em; padding: 4px 12px 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -.02em; padding: 4px 12px 16px; }
+    .brand img { width: 32px; height: 32px; border-radius: 9px; }
     .app { max-width: 640px; padding: 8px 24px 0; }
 }
 
@@ -456,7 +458,7 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
 
     <!-- ═══════════ BARRA DELLE SEZIONI (in basso sul telefono, a sinistra sul computer) ═══════════ -->
     <nav class="tabs" aria-label="Sezioni">
-        <div class="brand">Tappy</div>
+        <div class="brand"><img src="icons/icon-192.png" alt="" width="32" height="32">Tappy</div>
         <button class="tab active" data-nav="train" onclick="go('train')" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></svg>Allenati</button>
         <button class="tab" data-nav="progress" onclick="go('progress')" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Progressi</button>
         <button class="tab" data-nav="profile" onclick="go('profile')" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.500 2 8 6"/></svg>Profilo</button>
@@ -3016,26 +3018,35 @@ canvas.chart-cv { width: 100%; border-radius: 12px; background: var(--card); dis
         /* ── condivisione: card immagine 1080×1080 con i numeri della sessione ── */
         async function shareSession(id) {
             const e = loadHistory().find(x => x.id === id); if (!e) return;
+            let logo = null;
+            if (location.protocol !== 'file:') { try { logo = new Image(); logo.src = 'icons/icon-192.png'; await logo.decode(); } catch (err) { logo = null; } }
             const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1080;
             const ctx = cv.getContext('2d');
             const g = ctx.createLinearGradient(0, 0, 1080, 1080); g.addColorStop(0, '#0f141b'); g.addColorStop(1, '#1a2330');
             ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1080);
             const glow = ctx.createRadialGradient(820, 240, 10, 820, 240, 520); glow.addColorStop(0, 'rgba(60,203,116,.35)'); glow.addColorStop(1, 'rgba(60,203,116,0)');
             ctx.fillStyle = glow; ctx.fillRect(0, 0, 1080, 1080);
-            ctx.fillStyle = '#3ccb74'; ctx.beginPath(); ctx.roundRect(80, 80, 96, 96, 26); ctx.fill();
-            ctx.fillStyle = '#052412'; ctx.font = '900 60px Inter, system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText('T', 128, 132);
+            if (logo) { ctx.save(); ctx.beginPath(); ctx.roundRect(80, 80, 96, 96, 26); ctx.clip(); ctx.drawImage(logo, 80, 80, 96, 96); ctx.restore(); ctx.textBaseline = 'middle'; }
+            else {
+                ctx.fillStyle = '#167f3c'; ctx.beginPath(); ctx.roundRect(80, 80, 96, 96, 26); ctx.fill();
+                ctx.fillStyle = '#ffffff'; ctx.font = '900 60px Inter, system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText('T', 128, 132);
+            }
             ctx.textAlign = 'left'; ctx.fillStyle = '#f2f5f9'; ctx.font = '800 52px Inter, system-ui, sans-serif'; ctx.fillText('Tappy', 200, 112);
             ctx.fillStyle = '#8a97a8'; ctx.font = '600 30px Inter, system-ui, sans-serif';
             const d = new Date(e.dateISO); ctx.fillText(d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), 200, 158);
             ctx.fillStyle = '#f2f5f9'; ctx.font = '800 64px Inter, system-ui, sans-serif'; ctx.fillText(String(e.program).slice(0, 26), 80, 300);
-            ctx.fillStyle = '#3ccb74'; ctx.font = '700 190px "JetBrains Mono", ui-monospace, monospace'; ctx.fillText(e.km.toFixed(2), 80, 470);
-            ctx.fillStyle = '#8a97a8'; ctx.font = '700 44px Inter, system-ui, sans-serif'; ctx.fillText('km', 80 + ctx.measureText(e.km.toFixed(2)).width * 4.3 + 20, 510);
-            const tiles = [[formatHoursMinutes(e.durationSec), 'TEMPO'], [e.avgSpeed.toFixed(1) + ' km/h', 'VEL. MEDIA'], [Math.round(e.kcal) + ' kcal', 'ENERGIA']];
+            const kmTxt = e.km.toFixed(2).replace('.', ',');
+            ctx.fillStyle = '#3ccb74'; ctx.font = '700 190px "Space Grotesk", Inter, system-ui, sans-serif'; ctx.fillText(kmTxt, 80, 470);
+            const kmW = ctx.measureText(kmTxt).width;
+            ctx.fillStyle = '#8a97a8'; ctx.font = '700 44px Inter, system-ui, sans-serif'; ctx.fillText('km', 80 + kmW + 18, 510);
+            const tiles = [[formatHoursMinutes(e.durationSec), 'TEMPO'], [e.avgSpeed.toFixed(1).replace('.', ',') + ' km/h', 'VEL. MEDIA'], [Math.round(e.kcal) + ' kcal', 'ENERGIA']];
             tiles.forEach((t, i) => {
                 const x = 80 + i * 310, y = 640;
                 ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.beginPath(); ctx.roundRect(x, y, 290, 190, 28); ctx.fill();
                 ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 2; ctx.stroke();
-                ctx.fillStyle = '#f2f5f9'; ctx.font = '700 56px "JetBrains Mono", ui-monospace, monospace'; ctx.fillText(t[0], x + 26, y + 84);
+                let fs = 56; ctx.font = `700 ${fs}px "Space Grotesk", Inter, system-ui, sans-serif`;
+                while (ctx.measureText(t[0]).width > 238 && fs > 30) { fs -= 2; ctx.font = `700 ${fs}px "Space Grotesk", Inter, system-ui, sans-serif`; }
+                ctx.fillStyle = '#f2f5f9'; ctx.fillText(t[0], x + 26, y + 84);
                 ctx.fillStyle = '#8a97a8'; ctx.font = '700 24px Inter, system-ui, sans-serif'; ctx.fillText(t[1], x + 26, y + 146);
             });
             if (e.feeling) { ctx.fillStyle = '#ff9440'; ctx.font = '700 54px Inter, system-ui, sans-serif'; ctx.fillText('★'.repeat(e.feeling) + '☆'.repeat(5 - e.feeling), 80, 920); }
